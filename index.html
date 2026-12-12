@@ -4,21 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>対馬の風 「TSUSHIMA」 — The Ghost's Chronicle</title>
-  <link rel="stylesheet" href="./style.css?v=20261212_04">
+  <link rel="stylesheet" href="./style.css?v=20261212_05">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;700;800&family=Noto+Serif+JP:wght@300;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;700;800&family=Noto+Serif+JP:wght@300;500;700;900&display=swap" rel="stylesheet">
 </head>
 <body class="tsushima-theme">
-  <!-- GUIDING WIND & DRIFTING MAPLE LEAVES CANVAS (NO YOUTUBE ADS) -->
+  <!-- GUIDING WIND & DRIFTING MAPLE LEAVES CANVAS -->
   <canvas id="windCanvas" class="wind-ambient-canvas"></canvas>
   <div class="cinematic-vignette"></div>
 
   <div class="cinema-frame">
-    <!-- TOP MINIMALIST JAPANESE HUD (NO OVALS) -->
+    <!-- TOP CINEMATIC TSUSHIMA HUD (AUTHENTIC KAMON & NO OVALS) -->
     <header class="tsushima-hud">
       <div class="hud-mon-block">
-        <div class="mon-stamp">対馬</div>
+        <!-- SAKAI CLAN TWIN MOUNTAINS KAMON SVG -->
+        <div class="kamon-crest-badge" title="Clan Sakai Crest (境井家紋)">
+          <svg viewBox="0 0 100 100" class="kamon-svg">
+            <circle cx="50" cy="50" r="45" stroke="currentColor" stroke-width="3" fill="none"/>
+            <polygon points="50,18 24,78 76,78" fill="none" stroke="currentColor" stroke-width="4"/>
+            <polygon points="50,38 34,74 66,74" fill="currentColor"/>
+          </svg>
+        </div>
         <div class="title-meta">
           <h1 class="main-title">TSUSHIMA</h1>
           <span class="sub-title">冥人の道 &bull; Way of the Ghost</span>
@@ -27,26 +34,33 @@
 
       <!-- STATUS & RESOLVE GAUGES -->
       <div class="hud-status-strip">
-        <div class="sharp-hud-box location-box">
-          <span class="box-tag">地</span>
+        <div class="tanzaku-hud-box location-box">
+          <span class="box-kanji">地</span>
           <span id="hudLocationName">Golden Forest (黄金の森)</span>
         </div>
 
-        <div class="sharp-hud-box time-box">
-          <span class="box-tag">風</span>
-          <span id="hudAtmosphere">Autumn Wind &bull; Dusk</span>
+        <!-- STANCE SELECTOR (STONE / WATER / WIND / MOON) -->
+        <div class="tanzaku-hud-box stance-box" title="Combat Stance (構え)">
+          <span class="box-kanji">構</span>
+          <div class="stance-tabs" id="stanceTabs">
+            <button class="stance-btn active" data-stance="stone" title="Stone Stance (Effective against Swordsmen)">石</button>
+            <button class="stance-btn" data-stance="water" title="Water Stance (Effective against Shields)">水</button>
+            <button class="stance-btn" data-stance="wind" title="Wind Stance (Effective against Spears)">風</button>
+            <button class="stance-btn" data-stance="moon" title="Moon Stance (Effective against Brutes)">月</button>
+          </div>
+          <span id="hudStanceName" class="stance-caption">Stone (対剣)</span>
         </div>
 
-        <div class="sharp-hud-box health-box">
-          <span class="box-tag">命</span>
+        <div class="tanzaku-hud-box health-box">
+          <span class="box-kanji">命</span>
           <div class="health-gauge">
             <div class="health-bar" id="hudHealthBar" style="width: 100%;"></div>
           </div>
-          <span id="hudHealthText">100</span>
+          <span id="hudHealthText">100/100</span>
         </div>
 
-        <div class="sharp-hud-box resolve-box" title="Samurai Resolve">
-          <span class="box-tag">気</span>
+        <div class="tanzaku-hud-box resolve-box" title="Samurai Resolve & Spirit">
+          <span class="box-kanji">気</span>
           <div class="resolve-orbs" id="hudResolveOrbs">
             <span class="orb filled">●</span>
             <span class="orb filled">●</span>
@@ -55,71 +69,76 @@
           </div>
         </div>
 
-        <div class="sharp-hud-box rank-box">
-          <span class="box-tag">位</span>
+        <div class="tanzaku-hud-box rank-box">
+          <span class="box-kanji">位</span>
           <span id="hudRankText">Samurai Lv. 1</span>
         </div>
       </div>
 
-      <!-- HUD NAVIGATION BUTTONS (RECTANGULAR, SHARP) -->
+      <!-- HUD NAVIGATION & AUDIO CLUSTER (TANZAKU NOTCHED BUTTONS) -->
       <nav class="hud-nav-cluster">
-        <button class="sharp-btn" id="soundscapeBtn" title="Toggle Guiding Wind & Flute Soundscape">
-          <span class="btn-kanji">風</span>
+        <button class="tanzaku-btn" id="soundscapeBtn" title="Toggle Guiding Wind & Flute ASMR">
+          <span class="hanko-seal">風</span>
           <span id="soundscapeText">Wind: Off</span>
         </button>
-        <button class="sharp-btn" id="openMapBtn" title="Open Island Travel Map">
-          <span class="btn-kanji">図</span>
+        <button class="tanzaku-btn" id="voiceToggleBtn" title="Toggle Spoken Character Narration (TTS)">
+          <span class="hanko-seal">声</span>
+          <span id="voiceToggleText">Voice: Off</span>
+        </button>
+        <button class="tanzaku-btn" id="openMapBtn" title="Open Tsushima Travel Map">
+          <span class="hanko-seal">図</span>
           <span>Map</span>
         </button>
-        <button class="sharp-btn" id="openInventoryBtn" title="View Gear & Katana">
-          <span class="btn-kanji">具</span>
+        <button class="tanzaku-btn" id="openInventoryBtn" title="View Katana & Gear">
+          <span class="hanko-seal">具</span>
           <span>Gear</span>
         </button>
-        <button class="sharp-btn" id="openTalesBtn" title="Current Mythic Tales">
-          <span class="btn-kanji">伝</span>
+        <button class="tanzaku-btn" id="openTalesBtn" title="Mythic Tales of Tsushima">
+          <span class="hanko-seal">伝</span>
           <span>Tales</span>
         </button>
-        <button class="sharp-btn" id="openCouncilBtn" title="Multi-Agent AI Council">
-          <span class="btn-kanji">神</span>
+        <button class="tanzaku-btn" id="openCouncilBtn" title="Multi-Agent AI Spirits">
+          <span class="hanko-seal">神</span>
           <span>Council</span>
         </button>
       </nav>
     </header>
 
-    <!-- CINEMATIC CHRONICLE CANVAS -->
+    <!-- CINEMATIC CHRONICLE STAGE -->
     <main class="chronicle-stage">
       <div class="chronicle-viewport" id="chronicleViewport">
         <!-- Story moments and dialogue cards render here -->
       </div>
 
-      <!-- RECTANGULAR QUICK ACTIONS -->
+      <!-- CREATIVE TANZAKU QUICK TACTICS BAR -->
       <div class="action-tactics-bar" id="tacticsBar">
-        <!-- Injected dynamically based on location -->
+        <!-- Dynamically injected sharp Japanese action cards -->
       </div>
 
-      <!-- INPUT DOCK (INK WASH AESTHETIC) -->
+      <!-- INPUT DOCK (INK WASH & HANKO SEAL EXECUTE) -->
       <footer class="action-dock">
         <div class="dock-frame">
-          <span class="dock-hanko">志</span>
-          <textarea id="playerActionInput" rows="1" placeholder="Declare your intent (e.g. 'Draw katana with calm breath', 'Follow the guiding wind', 'Play shakuhachi flute')..." autofocus></textarea>
-          <button id="sendActionBtn" class="hanko-submit-btn" title="Execute Action">
-            <span>斬</span>
+          <span class="dock-hanko" title="Your Samurai Resolve">志</span>
+          <textarea id="playerActionInput" rows="1" placeholder="Declare your intent (e.g. 'Stab through pampas grass', 'Ask Yuna about her brother', 'Draw katana with water stance')..." autofocus></textarea>
+          <button id="sendActionBtn" class="hanko-submit-btn" title="Execute Action (斬)">
+            <span class="btn-kanji-icon">斬</span>
+            <span class="btn-label-en">ACT</span>
           </button>
         </div>
         <div class="dock-caption">
-          The Council of Spirits enforces spatial proximity, honor, and physical realism across Tsushima.
+          Actions provoke physical consequences. The Guiding Wind and Council of Spirits judge every blade strike and whisper.
         </div>
       </footer>
     </main>
   </div>
 
-  <!-- MODAL: MAP & PROXIMITY (THE CARTOGRAPHER) -->
+  <!-- MODAL: TSUSHIMA PROVINCE MAP (THE CARTOGRAPHER) -->
   <div class="tsushima-modal" id="mapModal">
     <div class="modal-sumi-box">
       <div class="modal-top">
         <div class="modal-stamp-row">
           <span class="modal-kanji-stamp">地勢図</span>
-          <h3>Island of Tsushima &bull; Travel Routes</h3>
+          <h3>Island of Tsushima &bull; Travel Chart</h3>
         </div>
         <button class="modal-exit-btn" id="closeMapModal">&times;</button>
       </div>
@@ -134,13 +153,13 @@
     </div>
   </div>
 
-  <!-- MODAL: GEAR & COMPANION BONDS -->
+  <!-- MODAL: GEAR & ALLY DEVOTION -->
   <div class="tsushima-modal" id="inventoryModal">
     <div class="modal-sumi-box">
       <div class="modal-top">
         <div class="modal-stamp-row">
           <span class="modal-kanji-stamp">武具</span>
-          <h3>Samurai Armory &amp; Bloodline Bonds</h3>
+          <h3>Samurai Armory &amp; Bloodline Devotion</h3>
         </div>
         <button class="modal-close-btn" id="closeInventoryModal">&times;</button>
       </div>
@@ -150,7 +169,7 @@
           <!-- Items populated here -->
         </div>
 
-        <h4 class="section-title" style="margin-top: 24px;">Allies &amp; Emotional Bonds (絆)</h4>
+        <h4 class="section-title" style="margin-top: 24px;">Allies &amp; Emotional Devotion (絆)</h4>
         <div class="bonds-cluster" id="bondsCluster">
           <!-- Companion bonds populated here -->
         </div>
@@ -193,7 +212,7 @@
         <div class="spirits-grid">
           <div class="spirit-card">
             <span class="spirit-name">🧭 The Wind Cartographer</span>
-            <p>Enforces physical travel. You cannot speak to warriors miles away.</p>
+            <p>Enforces spatial presence. Intercepts attempts to speak to distant warriors.</p>
             <span class="spirit-indicator">Active &bull; Boundary Locked</span>
           </div>
           <div class="spirit-card">
@@ -226,12 +245,12 @@
         <h4 class="section-title" style="margin-top: 20px;">AI Provider Configuration</h4>
         <div class="ai-input-row">
           <input type="password" id="agentApiKey" class="sharp-text-input" placeholder="Optional: Enter Hugging Face (hf_...) or OpenAI Key for real LLM calling">
-          <button class="sharp-btn" id="saveAgentKeyBtn">Save</button>
+          <button class="tanzaku-btn" id="saveAgentKeyBtn">Save</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="./app.js?v=20261212_04"></script>
+  <script src="./app.js?v=20261212_05"></script>
 </body>
 </html>
