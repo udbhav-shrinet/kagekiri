@@ -77,6 +77,27 @@ function animate() {
 }
 animate();
 
+// --- JAPANESE LOFI MUSIC ENGINE ---
+let lofiActive = false;
+
+function toggleLofiMusic() {
+  const audio = document.getElementById('lofiAudio');
+  const btn = document.getElementById('lofiBtn');
+  if (!audio) return;
+
+  lofiActive = !lofiActive;
+  if (lofiActive) {
+    audio.volume = 0.35; // gentle, non-intrusive background volume
+    audio.play().catch(e => console.warn('Audio play restricted:', e));
+    btn.classList.add('active');
+    btn.textContent = '♫ Lofi: Playing';
+  } else {
+    audio.pause();
+    btn.classList.remove('active');
+    btn.textContent = '♫ Lofi: Off';
+  }
+}
+
 // --- MINIMAL SOUNDSCAPE (WEB AUDIO) ---
 function toggleAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -282,6 +303,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('audioBtn').addEventListener('click', toggleAudio);
+  const lofiBtn = document.getElementById('lofiBtn');
+  if (lofiBtn) lofiBtn.addEventListener('click', toggleLofiMusic);
 
   // Opening Prologue
   appendEntry('narrative', 

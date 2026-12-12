@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>対馬 「TSUSHIMA」</title>
-  <link rel="stylesheet" href="./style.css?v=20261212_06">
+  <link rel="stylesheet" href="./style.css?v=20261212_07">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Noto+Serif+JP:wght@300;500&display=swap" rel="stylesheet">
@@ -22,9 +22,12 @@
       </div>
       <div class="zen-meta">
         <span id="currentLoc">黄金の森 &bull; Golden Forest</span>
+        <button id="lofiBtn" class="zen-subtle-btn" title="Toggle Japanese Lofi Beats">♫ Lofi: Off</button>
         <button id="audioBtn" class="zen-subtle-btn" title="Toggle Wind Soundscape">風</button>
       </div>
     </header>
+
+    <audio id="lofiAudio" loop preload="none" src="./lofi.mp3"></audio>
 
     <!-- SPACIOUS STORY CHRONICLE -->
     <main class="zen-chronicle" id="chronicle">
@@ -41,6 +44,6 @@
     </footer>
   </div>
 
-  <script src="./app.js?v=20261212_06"></script>
+  <script src="./app.js?v=20261212_07"></script>
 </body>
 </html>

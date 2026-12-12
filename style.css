@@ -104,6 +104,7 @@ body {
 .zen-subtle-btn:hover, .zen-subtle-btn.active {
   color: var(--zen-red);
   border-color: var(--zen-red);
+  background: rgba(197, 48, 48, 0.08);
 }
 
 /* SPACIOUS CHRONICLE */

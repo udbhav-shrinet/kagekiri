@@ -170,6 +170,10 @@ async def serve_js():
 async def serve_characters_json():
     return FileResponse(os.path.join(ROOT_DIR, "characters.json"), media_type="application/json")
 
+@app.get("/lofi.mp3")
+async def serve_lofi_audio():
+    return FileResponse(os.path.join(ROOT_DIR, "lofi.mp3"), media_type="audio/mpeg")
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=False)
