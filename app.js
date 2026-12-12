@@ -149,7 +149,7 @@ async function sendActionToAI(playerInput) {
   try {
     let aiResponseText = "";
 
-    // 1. If running on local server (localhost:8000), use real OmniRoute backend
+    // 1. If running with a local backend server, use backend /api/chat
     if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -243,7 +243,7 @@ function promptApiKeySetup(lastInput) {
         <button id="promptSaveKeyBtn" style="background:var(--zen-red); border:none; color:#fff; padding:6px 14px; font-family:inherit; cursor:pointer; font-size:13px;">Save</button>
       </div>
       <div style="font-size:11px; color:var(--zen-dim); margin-top:6px;">
-        Get a 100% free token in 15 seconds at <a href="https://huggingface.co/settings/tokens" target="_blank" style="color:var(--zen-gold);">huggingface.co/settings/tokens</a>. Or run <code>python app.py</code> locally on <a href="http://localhost:8000" style="color:var(--zen-gold);">http://localhost:8000</a> (already connected to OmniRoute).
+        Get a 100% free token in 15 seconds at <a href="https://huggingface.co/settings/tokens" target="_blank" style="color:var(--zen-gold);">huggingface.co/settings/tokens</a>. It connects directly over HTTPS without needing local servers.
       </div>
     </div>
   `;

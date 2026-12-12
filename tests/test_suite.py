@@ -3,7 +3,7 @@
 Verifies:
 - Character definitions and SFW validation
 - Neo v2 protocol schema validation
-- AI Provider execution (OmniRoute / OpenAI / Fallback)
+- AI Provider execution (Hugging Face / OpenAI / Fallback)
 - FastAPI endpoints via TestClient
 """
 

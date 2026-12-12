@@ -53,8 +53,8 @@ ai_provider = AIProvider()
 async def health_check():
     return {
         "status": "healthy",
-        "service": "character-ai-replica",
-        "omniroute_configured": bool(ai_provider.omniroute_key or ai_provider.api_key),
+        "service": "kagekiri-engine",
+        "ai_connected": bool(ai_provider.api_key),
         "total_characters": len(list_characters())
     }
 

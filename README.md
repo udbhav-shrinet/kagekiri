@@ -32,7 +32,7 @@ In this interactive chronicle, every action you type is judged live by an orches
 - **Royalty-Free Japanese Lofi Music**: Bundled zero-ad, non-copyright background chillhop track (`lofi.mp3`) with an understated toggle in the header.
 - **Web Audio Flute & Wind**: Procedural Web Audio Shakuhachi flute notes and wind gusts with zero network requests.
 - **Dual AI Runtime**:
-  - **Local Mode**: Runs against your local OmniRoute / OpenAI gateway at `http://localhost:8000`.
+  - **Local Mode**: Runs against any configured OpenAI or Hugging Face endpoint at `http://localhost:8000`.
   - **GitHub Pages Mode**: Connects directly to Hugging Face Serverless API (`meta-llama/Llama-3.2-3B-Instruct`) or OpenRouter over client-side HTTPS.
 
 ---
@@ -42,7 +42,7 @@ In this interactive chronicle, every action you type is judged live by an orches
 ### 1. Web App on GitHub Pages
 Visit **[https://udbhav-shrinet.github.io/kagekiri/](https://udbhav-shrinet.github.io/kagekiri/)** in any modern desktop or mobile browser.
 
-### 2. Local Python Server (OmniRoute Connected)
+### 2. Local Python Server
 ```bash
 git clone https://github.com/udbhav-shrinet/kagekiri.git
 cd kagekiri

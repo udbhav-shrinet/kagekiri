@@ -1,9 +1,8 @@
-"""Unified AI Calling Provider for Character.AI Replica.
+"""Unified Cloud AI Calling Provider for Kagekiri.
 
-Supports:
-1. Local OmniRoute gateway (http://localhost:20129/v1)
-2. OpenAI / OpenRouter / Groq / Ollama endpoints
-3. Built-in Deterministic Persona Generator (Zero-dependency fallback)
+Supports direct cloud AI endpoints:
+1. Hugging Face Serverless API (https://router.huggingface.co/hf-inference/v1)
+2. OpenRouter / Groq / OpenAI compatible endpoints
 """
 
 import os
@@ -12,43 +11,25 @@ import httpx
 from typing import List, Dict, AsyncGenerator, Optional
 from .protocol import CharacterCard, ChatMessage
 
-def _find_omniroute_key() -> str:
-    """Read OmniRoute API key from environment or ~/.hermes/.env."""
-    key = os.environ.get("HERMES_CUSTOM_LOCALHOST_20129_API_KEY") or os.environ.get("OMNIROUTE_API_KEY") or ""
-    if key:
-        return key
-    env_file = os.path.expanduser("~/.hermes/.env")
-    if os.path.exists(env_file):
-        try:
-            with open(env_file, "r", encoding="utf-8") as f:
-                for line in f:
-                    if line.startswith("HERMES_CUSTOM_LOCALHOST_20129_API_KEY="):
-                        return line.strip().split("=", 1)[1].strip("\"'")
-                    if line.startswith("OMNIROUTE_API_KEY="):
-                        return line.strip().split("=", 1)[1].strip("\"'")
-        except Exception:
-            pass
-    return ""
-
 class AIProvider:
     def __init__(
         self,
         base_url: Optional[str] = None,
         api_key: Optional[str] = None,
-        model: str = "auto/best-chat"
+        model: str = "meta-llama/Llama-3.2-3B-Instruct"
     ):
-        self.omniroute_key = _find_omniroute_key()
         self.api_key = (
             api_key
-            or os.environ.get("OPENAI_API_KEY")
             or os.environ.get("HF_TOKEN")
             or os.environ.get("HUGGINGFACE_API_KEY")
-            or self.omniroute_key
+            or os.environ.get("OPENAI_API_KEY")
+            or os.environ.get("OPENROUTER_API_KEY")
+            or ""
         )
         self.base_url = (
             base_url
             or os.environ.get("OPENAI_BASE_URL")
-            or ("https://router.huggingface.co/hf-inference/v1" if os.environ.get("HF_TOKEN") else "http://localhost:20129/v1")
+            or "https://router.huggingface.co/hf-inference/v1"
         )
         self.model = os.environ.get("AI_MODEL", model)
 
@@ -79,10 +60,10 @@ class AIProvider:
         history: List[ChatMessage],
         message: str
     ) -> Dict[str, str]:
-        """Generate response via OmniRoute/OpenAI or fallback persona generator."""
+        """Generate response via cloud AI or fallback persona generator."""
         messages = self._build_messages(character, history, message)
         
-        # 1. Attempt OpenAI / OmniRoute API call
+        # 1. Attempt Cloud AI API call
         if self.api_key:
             headers = {
                 "Authorization": f"Bearer {self.api_key}",
@@ -106,7 +87,7 @@ class AIProvider:
                         text = data["choices"][0]["message"]["content"]
                         return {
                             "text": text,
-                            "model": f"{self.model} (OmniRoute)",
+                            "model": self.model,
                             "status": "success"
                         }
             except Exception as e:
