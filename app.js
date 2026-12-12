@@ -1,18 +1,18 @@
-// 対馬 「TSUSHIMA」 — Zen Multi-Agent Text Adventure
+// 対馬 「TSUSHIMA」 — 100% Direct AI Powered Samurai Game
 
-// --- GAME STATE ---
-const state = {
-  location: "golden_forest",
-  locations: {
-    golden_forest: { name: "黄金の森 &bull; Golden Forest", npcs: ["yuna"] },
-    komoda_shrine: { name: "小茂田の神社 &bull; Komoda Shrine", npcs: ["masako"] },
-    bamboo_grove: { name: "静寂の竹林 &bull; Silent Bamboo Grove", npcs: ["ishikawa"] },
-    suribachi_camp: { name: "蒙古の兵営 &bull; Mongol War Camp", npcs: ["mongols"] }
-  },
-  bonds: { yuna: 30 }
+let conversationHistory = [];
+let soundOn = false;
+let audioCtx = null;
+let isCallingAI = false;
+
+// Default API settings (stored in localStorage)
+const API_CONFIG = {
+  baseUrl: localStorage.getItem('tsushima_api_url') || '',
+  apiKey: localStorage.getItem('tsushima_api_key') || '',
+  model: localStorage.getItem('tsushima_model') || 'meta-llama/Llama-3.2-3B-Instruct'
 };
 
-// --- GENTLE LEAVES & WIND CANVAS ---
+// --- GENTLE LEAF PARTICLES ---
 const canvas = document.getElementById('windCanvas');
 const ctx = canvas.getContext('2d');
 let leaves = [];
@@ -25,14 +25,12 @@ window.addEventListener('resize', resize);
 resize();
 
 class Leaf {
-  constructor() {
-    this.reset();
-  }
+  constructor() { this.reset(); }
   reset() {
     this.x = Math.random() * (canvas.width + 100) - 50;
     this.y = -20 - Math.random() * 80;
     this.size = 8 + Math.random() * 10;
-    this.speedX = 0.8 + Math.random() * 1.6;
+    this.speedX = 0.8 + Math.random() * 1.5;
     this.speedY = 0.6 + Math.random() * 1.2;
     this.rot = Math.random() * Math.PI * 2;
     this.rotSpeed = (Math.random() - 0.5) * 0.03;
@@ -79,10 +77,7 @@ function animate() {
 }
 animate();
 
-// --- MINIMAL WIND SOUND (WEB AUDIO) ---
-let audioCtx = null;
-let soundOn = false;
-
+// --- MINIMAL SOUNDSCAPE (WEB AUDIO) ---
 function toggleAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   soundOn = !soundOn;
@@ -112,114 +107,162 @@ function playFluteTone() {
   } catch (e) {}
 }
 
-// --- DYNAMIC MULTI-AGENT ACTION RESOLUTION ---
-function handlePlayerAction(raw) {
-  const input = raw.trim();
+// --- 100% DIRECT AI GENERATION (ZERO HARDCODING) ---
+async function sendActionToAI(playerInput) {
+  if (isCallingAI) return;
+  const input = playerInput.trim();
   if (!input) return;
-  const lower = input.toLowerCase();
 
-  // Print player's action
   appendEntry('player-action', `❯ ${input}`);
+  conversationHistory.push({ role: 'user', content: input });
 
-  // Anti-cheat check
-  const exploits = ['nuke', 'gun', 'laser', 'invincible', 'god mode', 'kill all', 'teleport'];
-  for (let exp of exploits) {
-    if (lower.includes(exp)) {
-      appendEntry('narrative', `*The Guiding Wind stills to absolute quiet. In Tsushima, steel, discipline, and the ancestors govern this soil. Impossible conjurations such as "${exp}" vanish before the truth of the katana.*`);
+  isCallingAI = true;
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+
+  // Show live thinking indicator
+  const indicator = appendEntry('narrative', `*The Guiding Wind carries your intent across the mountain...*`);
+
+  try {
+    let aiResponseText = "";
+
+    // 1. If running on local server (localhost:8000), use real OmniRoute backend
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          character_id: 'tsushima',
+          message: input,
+          history: conversationHistory.slice(-8)
+        })
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      aiResponseText = data.message;
+    }
+    // 2. If running on GitHub Pages and user configured an AI key
+    else if (API_CONFIG.apiKey) {
+      const endpoint = `${(API_CONFIG.baseUrl || 'https://router.huggingface.co/hf-inference/v1').replace(/\/$/, '')}/chat/completions`;
+      const systemPrompt = "You are the Guiding Wind (導く風) and the Multi-Agent Council of Tsushima. You narrate the interactive journey of Jin Sakai, the Ghost of Tsushima. Acknowledge and physically describe Jin Sakai performing the exact deed. Enforce spatial distance, samurai physics, and companion reactions (Yuna). Write in poetic, cinematic Ghost of Tsushima prose. End every turn with: [結末 OUTCOME]: <consequence>";
+
+      const messages = [{ role: 'system', content: systemPrompt }];
+      for (const h of conversationHistory.slice(-8)) {
+        messages.push({ role: h.role, content: h.content });
+      }
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${API_CONFIG.apiKey}`
+        },
+        body: JSON.stringify({
+          model: API_CONFIG.model || 'meta-llama/Llama-3.2-3B-Instruct',
+          messages: messages,
+          temperature: 0.75,
+          max_tokens: 450
+        })
+      });
+
+      if (!res.ok) throw new Error(`AI API HTTP ${res.status}`);
+      const data = await res.json();
+      aiResponseText = data.choices[0].message.content;
+    }
+    // 3. If on GitHub Pages without key, prompt user directly (NO fake hardcoded responses!)
+    else {
+      indicator.remove();
+      promptApiKeySetup(input);
+      isCallingAI = false;
+      sendBtn.disabled = false;
       return;
     }
-  }
 
-  // Spatial Travel
-  if (lower.includes('shrine') && (lower.includes('ride') || lower.includes('go') || lower.includes('travel'))) {
-    state.location = 'komoda_shrine';
-    document.getElementById('currentLoc').innerHTML = state.locations[state.location].name;
-    playFluteTone();
-    appendEntry('narrative', `*You whistle for your steed and ride across the mist-shrouded foothills. The golden leaves give way to weathered stone steps and towering vermilion gates.*\n\n**You arrive at Komoda Shrine (小茂田の神社).** Rain ribbons flutter against ancient cedar trunks. Lady Masako stands near the stone lanterns in quiet vigil.`, `Location shift: Komoda Shrine.`);
-    return;
-  }
-  if (lower.includes('bamboo') && (lower.includes('ride') || lower.includes('go') || lower.includes('travel'))) {
-    state.location = 'bamboo_grove';
-    document.getElementById('currentLoc').innerHTML = state.locations[state.location].name;
-    playFluteTone();
-    appendEntry('narrative', `*You ride along the mountain stream where emerald bamboo rises into dense mist.*\n\n**You arrive at the Silent Bamboo Grove (静寂の竹林).** Stalks creak softly in the wind. A training stand rests beside the running water.`, `Location shift: Silent Bamboo Grove.`);
-    return;
-  }
-  if (lower.includes('forest') && (lower.includes('ride') || lower.includes('go') || lower.includes('travel'))) {
-    state.location = 'golden_forest';
-    document.getElementById('currentLoc').innerHTML = state.locations[state.location].name;
-    playFluteTone();
-    appendEntry('narrative', `*You turn your horse toward the glowing canopy of crimson maples and golden ginkgo trees.*\n\n**You return to the Golden Forest (黄金の森).** The reflection pool ripples softly under the dusk breeze.`, `Location shift: Golden Forest.`);
-    return;
-  }
+    indicator.remove();
 
-  // Conversation with Yuna
-  if (lower.includes('yuna') || (state.location === 'golden_forest' && (lower.includes('ask') || lower.includes('talk') || lower.includes('speak') || lower.includes('brother') || lower.includes('sake')))) {
-    state.bonds.yuna += 5;
-    let reply = `*Yuna pauses, looking up through the drifting crimson leaves with watchful, steady eyes.* "Jin. Every breath we draw here is contested by the Mongols. Keep your blade close... Whatever storms await, we face them together."`;
-    if (lower.includes('brother') || lower.includes('taka')) {
-      reply = `*Yuna's jaw tightens with fierce loyalty.* "Taka is all I have left, Jin. When we pull him from Azamo Bay, he will forge steel worthy of Clan Sakai. Promise me you won't let them take him."`;
-    } else if (lower.includes('sake') || lower.includes('drink')) {
-      reply = `*Yuna offers a faint, rare smile, extending a bamboo flask.* "Drink, samurai. Cold nights on Tsushima are kinder when the sake burns your chest."`;
+    // Parse out [結末 OUTCOME] if present
+    let narrative = aiResponseText;
+    let outcome = null;
+    const outcomeMatch = aiResponseText.match(/\[結末 OUTCOME\]:\s*(.*)/i);
+    if (outcomeMatch) {
+      outcome = outcomeMatch[1].trim();
+      narrative = aiResponseText.replace(/\[結末 OUTCOME\]:\s*.*$/i, '').trim();
     }
-    appendEntry('character-dialogue', reply, `Yuna &bull; Devotion ${state.bonds.yuna}/100`, 'Yuna (The Thief)');
-    return;
-  }
 
-  // Blade / Combat
-  if (lower.includes('draw') || lower.includes('katana') || lower.includes('strike') || lower.includes('slash') || lower.includes('attack') || lower.includes('blade')) {
+    appendEntry('narrative', narrative, outcome);
+    conversationHistory.push({ role: 'assistant', content: aiResponseText });
     playFluteTone();
-    appendEntry('narrative', `*You tighten your grip upon the tsuka hilt. In one clean, unbroken motion, you draw the Sakai Storm Katana—steel flashes like lightning through the falling leaves, cleaving the dusk breeze in two before returning to the scabbard with a sharp click.*`, `Blade drawn with absolute focus. Senses sharpened.`);
-    return;
-  }
 
-  // Flute / Wind
-  if (lower.includes('flute') || lower.includes('shakuhachi') || lower.includes('wind') || lower.includes('play')) {
-    playFluteTone();
-    appendEntry('narrative', `*You bring the cedar shakuhachi to your lips. A long, resonant note pierces the autumn quiet. The trees answer—a cold gale surges through the canopy, carrying rivers of red leaves toward the northern mountain.*`, `The Guiding Wind answers your song.`);
-    return;
+  } catch (err) {
+    indicator.remove();
+    console.error('AI call error:', err);
+    appendEntry('narrative', `*The storm wind falters (${err.message}). If connecting locally, ensure python app.py is running. If on GitHub Pages, enter your free Hugging Face token.*`);
+  } finally {
+    isCallingAI = false;
+    sendBtn.disabled = false;
+    document.getElementById('actionInput').focus();
   }
-
-  // Haiku / Meditation
-  if (lower.includes('haiku') || lower.includes('meditate') || lower.includes('reflect') || lower.includes('write')) {
-    appendEntry('narrative', `*You kneel in silent contemplation as leaves gather upon the water's surface:*\n\n*A leaf falls in silence,*\n*Carried upon the cold gale,*\n*The blade does not waver.*\n\n*Your mind empties; your resolve hardens like mountain stone.*`, `Spirit calmed. Resolve restored.`);
-    return;
-  }
-
-  // Tea / Rest
-  if (lower.includes('tea') || lower.includes('drink') || lower.includes('rest') || lower.includes('sleep')) {
-    appendEntry('narrative', `*You pause beneath the broad cedar branches, sipping hot camellia tea from an earthen cup. The warmth spreads to your fingertips, soothing the fatigue of battle and the damp chill of the mountain.*`, `Vitality restored.`);
-    return;
-  }
-
-  // Default Poetic Narrative Response
-  appendEntry('narrative', `*You commit your will to the path: "${input}". Stepping softly over the moss and scattered leaves, you listen to the breath of Tsushima. The Guiding Wind rustles the branches above, guiding your steps forward.*`, `Action recorded into the island's chronicle.`);
 }
 
-function appendEntry(type, text, outcome = null, speaker = null) {
+function promptApiKeySetup(lastInput) {
+  const container = document.getElementById('chronicle');
+  const div = document.createElement('div');
+  div.className = 'zen-entry narrative';
+  div.style.borderLeftColor = 'var(--zen-gold)';
+
+  div.innerHTML = `
+    <div>
+      <em>*The Guiding Wind awaits the breath of the AI model.*</em><br><br>
+      To receive <strong>100% real, dynamic AI responses</strong> with zero hardcoded scripts on GitHub Pages, connect your free AI token:<br>
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <input type="password" id="promptKeyInput" placeholder="Paste free Hugging Face token (hf_...) or OpenAI key" style="flex:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.15); padding:6px 10px; color:#fff; font-family:inherit; font-size:13px; outline:none;">
+        <button id="promptSaveKeyBtn" style="background:var(--zen-red); border:none; color:#fff; padding:6px 14px; font-family:inherit; cursor:pointer; font-size:13px;">Save</button>
+      </div>
+      <div style="font-size:11px; color:var(--zen-dim); margin-top:6px;">
+        Get a 100% free token in 15 seconds at <a href="https://huggingface.co/settings/tokens" target="_blank" style="color:var(--zen-gold);">huggingface.co/settings/tokens</a>. Or run <code>python app.py</code> locally on <a href="http://localhost:8000" style="color:var(--zen-gold);">http://localhost:8000</a> (already connected to OmniRoute).
+      </div>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+
+  document.getElementById('promptSaveKeyBtn').addEventListener('click', () => {
+    const val = document.getElementById('promptKeyInput').value.trim();
+    if (val) {
+      API_CONFIG.apiKey = val;
+      API_CONFIG.baseUrl = val.startsWith('hf_') ? 'https://router.huggingface.co/hf-inference/v1' : 'https://api.openai.com/v1';
+      API_CONFIG.model = val.startsWith('hf_') ? 'meta-llama/Llama-3.2-3B-Instruct' : 'gpt-4o-mini';
+      localStorage.setItem('tsushima_api_key', API_CONFIG.apiKey);
+      localStorage.setItem('tsushima_api_url', API_CONFIG.baseUrl);
+      localStorage.setItem('tsushima_model', API_CONFIG.model);
+      div.remove();
+      sendActionToAI(lastInput);
+    }
+  });
+}
+
+function appendEntry(type, text, outcome = null) {
   const container = document.getElementById('chronicle');
   const div = document.createElement('div');
   div.className = `zen-entry ${type}`;
 
-  let html = '';
-  if (speaker) {
-    html += `<span class="char-speaker-tag">${speaker}</span>`;
-  }
-  html += `<div>${formatText(text)}</div>`;
+  let html = `<div>${formatText(text)}</div>`;
   if (outcome) {
-    html += `<div class="zen-outcome-tag">${outcome}</div>`;
+    html += `<div class="zen-outcome-tag">[ 結末 OUTCOME ]: ${outcome}</div>`;
   }
 
   div.innerHTML = html;
   container.appendChild(div);
   container.scrollTop = container.scrollHeight;
+  return div;
 }
 
 function formatText(str) {
   return str.replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
 }
 
-// --- INIT ---
+// --- INITIAL BOOT ---
 document.addEventListener('DOMContentLoaded', () => {
   const input = document.getElementById('actionInput');
   const btn = document.getElementById('sendBtn');
@@ -227,7 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function submit() {
     const val = input.value;
     input.value = '';
-    handlePlayerAction(val);
+    sendActionToAI(val);
   }
 
   btn.addEventListener('click', submit);
@@ -240,6 +283,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('audioBtn').addEventListener('click', toggleAudio);
 
-  // Opening
-  appendEntry('narrative', `*Autumn dusk deepens over Tsushima. A cold mountain wind descends from Mount Jogaku, scattering scarlet maple leaves across the mossy lantern path.*\n\n*You are Jin Sakai. Behind you, the Golden Forest shimmers in dying amber light. Yuna rests near the pool, watching the mist with quiet eyes.*\n\n**Declare your intent.**`);
+  // Opening Prologue
+  appendEntry('narrative', 
+    `*Autumn dusk deepens over the island of Tsushima. A cold mountain wind descends from Mount Jogaku, scattering scarlet Japanese maple leaves across the stone lantern path.*\n\n` +
+    `*You are Jin Sakai. Behind you, the Golden Forest shimmers in dying amber light. Yuna rests near the pool, testing the edge of her dagger with quiet, watchful eyes.*\n\n` +
+    `**Declare your intent. Every word is judged live by the AI spirits of Tsushima.**`
+  );
 });
