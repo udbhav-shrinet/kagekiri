@@ -500,7 +500,10 @@ function setupEventListeners() {
 
   settingProvider.addEventListener('change', (e) => {
     const p = e.target.value;
-    if (p === 'omniroute') {
+    if (p === 'huggingface') {
+      settingBaseUrl.value = 'https://router.huggingface.co/hf-inference/v1';
+      settingModel.value = 'meta-llama/Llama-3.2-3B-Instruct';
+    } else if (p === 'omniroute') {
       settingBaseUrl.value = 'http://localhost:20129/v1';
       settingModel.value = 'auto/best-chat';
     } else if (p === 'openai') {
@@ -508,10 +511,13 @@ function setupEventListeners() {
       settingModel.value = 'gpt-4o-mini';
     } else if (p === 'openrouter') {
       settingBaseUrl.value = 'https://openrouter.ai/api/v1';
-      settingModel.value = 'anthropic/claude-3.5-haiku';
+      settingModel.value = 'meta-llama/llama-3.3-70b-instruct:free';
     } else if (p === 'groq') {
       settingBaseUrl.value = 'https://api.groq.com/openai/v1';
       settingModel.value = 'llama-3.3-70b-versatile';
+    } else if (p === 'ollama') {
+      settingBaseUrl.value = 'http://localhost:11434/v1';
+      settingModel.value = 'llama3.2';
     }
   });
 

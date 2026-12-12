@@ -126,24 +126,27 @@
           <label>AI Provider Mode</label>
           <select id="settingProvider" class="form-select">
             <option value="auto">Auto (Built-in Persona Engine + Key if provided)</option>
+            <option value="huggingface">Hugging Face (Free Open-Source Serverless API)</option>
             <option value="omniroute">Local OmniRoute (http://localhost:20129/v1)</option>
             <option value="openai">OpenAI API (api.openai.com/v1)</option>
             <option value="openrouter">OpenRouter (openrouter.ai/api/v1)</option>
             <option value="groq">Groq (api.groq.com/openai/v1)</option>
+            <option value="ollama">Local Ollama (http://localhost:11434/v1)</option>
             <option value="custom">Custom OpenAI-Compatible Endpoint</option>
           </select>
         </div>
         <div class="form-group">
           <label>API Endpoint Base URL</label>
-          <input type="text" id="settingBaseUrl" class="form-input" placeholder="e.g. http://localhost:20129/v1">
+          <input type="text" id="settingBaseUrl" class="form-input" placeholder="e.g. https://router.huggingface.co/hf-inference/v1">
         </div>
         <div class="form-group">
-          <label>API Key (stored securely in browser localStorage only)</label>
-          <input type="password" id="settingApiKey" class="form-input" placeholder="sk-... (Leave empty to use built-in engine)">
+          <label>API Key / Token (stored in browser localStorage)</label>
+          <input type="password" id="settingApiKey" class="form-input" placeholder="hf_... or sk-... (Leave empty to use built-in engine)">
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">For Hugging Face: get a 100% free token at <a href="https://huggingface.co/settings/tokens" target="_blank" style="color: var(--accent-purple);">huggingface.co/settings/tokens</a></div>
         </div>
         <div class="form-group">
           <label>Model ID</label>
-          <input type="text" id="settingModel" class="form-input" placeholder="e.g. auto/best-chat or gpt-4o-mini">
+          <input type="text" id="settingModel" class="form-input" placeholder="e.g. meta-llama/Llama-3.2-3B-Instruct or auto/best-chat">
         </div>
         <div style="display: flex; gap: 10px; margin-top: 16px;">
           <button class="btn-action active" id="saveSettingsBtn">Save Settings</button>

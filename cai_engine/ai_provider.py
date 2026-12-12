@@ -38,8 +38,18 @@ class AIProvider:
         model: str = "auto/best-chat"
     ):
         self.omniroute_key = _find_omniroute_key()
-        self.api_key = api_key or os.environ.get("OPENAI_API_KEY") or self.omniroute_key
-        self.base_url = base_url or os.environ.get("OPENAI_BASE_URL") or "http://localhost:20129/v1"
+        self.api_key = (
+            api_key
+            or os.environ.get("OPENAI_API_KEY")
+            or os.environ.get("HF_TOKEN")
+            or os.environ.get("HUGGINGFACE_API_KEY")
+            or self.omniroute_key
+        )
+        self.base_url = (
+            base_url
+            or os.environ.get("OPENAI_BASE_URL")
+            or ("https://router.huggingface.co/hf-inference/v1" if os.environ.get("HF_TOKEN") else "http://localhost:20129/v1")
+        )
         self.model = os.environ.get("AI_MODEL", model)
 
     def _build_messages(self, character: CharacterCard, history: List[ChatMessage], new_message: str) -> List[Dict[str, str]]:
