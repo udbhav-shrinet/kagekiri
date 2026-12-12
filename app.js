@@ -1,577 +1,676 @@
-// 木霊 「KODAMA」 — Multi-Agent Ghibli Text RPG Engine
+// 対馬の風 「TSUSHIMA: The Ghost's Chronicle」 — Multi-Agent Samurai RPG Engine
 
 // --- GAME STATE ---
 const gameState = {
   player: {
-    name: "Traveler",
+    name: "Jin Sakai",
+    rank: "Wandering Samurai",
     level: 1,
     exp: 0,
     nextExp: 100,
-    hp: 100,
-    maxHp: 100,
-    energy: 80,
-    maxEnergy: 100,
-    location: "treehouse",
+    health: 100,
+    maxHealth: 100,
+    resolve: 3,
+    maxResolve: 4,
+    location: "golden_forest",
+    stance: "Stone Stance (対剣)",
     inventory: [
-      { id: "tea_leaves", name: "Rain-soaked Tea Leaves", icon: "🍃", qty: 3, desc: "Aromatic mountain leaves harvested after the dawn shower." },
-      { id: "matches", name: "Waxed Sulfur Matches", icon: "🔥", qty: 5, desc: "Waterproof matches from the old valley general store." },
-      { id: "cedar_flute", name: "Carved Cedar Flute", icon: "🎋", qty: 1, desc: "A simple instrument that mimics forest birdsong." }
+      { id: "sakai_katana", name: "Sakai Storm Katana", icon: "⚔️", qty: 1, desc: "A folded-steel blade passed through six generations of Clan Sakai." },
+      { id: "bamboo_flute", name: "Shakuhachi Flute", icon: "🎋", qty: 1, desc: "A bamboo flute whose melody guides the storm winds across Tsushima." },
+      { id: "iron_kunai", name: "Throwing Kunai", icon: "🗡️", qty: 3, desc: "Staggering throwing blades favored in ghost warfare." },
+      { id: "tea_pitcher", name: "Camellia Leaf Tea", icon: "🍵", qty: 2, desc: "Fragrant herbal brew that restores spirit resolve." }
     ],
     bonds: {
-      aoi: { name: "Aoi (Spirit Herbalist)", points: 25, title: "Gentle Companion", icon: "🌸" },
-      ren: { name: "Ren (Rival Swordsman)", points: 5, title: "Proud Wayfarer", icon: "⚔️" },
-      haku: { name: "Elder Haku (Hermit)", points: 10, title: "Cottage Sage", icon: "🍵" }
+      yuna: { name: "Yuna (The Thief)", points: 30, title: "Fierce Ally & Shadow", icon: "🦊" },
+      masako: { name: "Lady Masako", points: 15, title: "Avenging Clan Matriarch", icon: "🏹" },
+      ishikawa: { name: "Sensei Ishikawa", points: 10, title: "Master of the Way of the Bow", icon: "🎯" }
     }
   },
   world: {
-    timeOfDay: "Twilight",
-    weather: "Rainstorm",
+    windDirection: "North (北風)",
+    timeOfDay: "Dusk (黄昏)",
     turn: 1
   },
-  quests: [
-    { id: "hearth", title: "Kindle the Canopy Hearth", desc: "Light the small cast-iron stove in the treehouse to boil tea and keep warm.", status: "active", rewardExp: 50 },
-    { id: "meadow_bell", title: "The Lost Shrine Bell", desc: "Elder Haku mentioned a fallen bronze bell somewhere in the Sunlit Meadow.", status: "active", rewardExp: 80 }
+  tales: [
+    { id: "first_leaf", title: "The Guiding Wind's Whisper", desc: "Compose a haiku under the crimson maple trees in the Golden Forest.", status: "active", rewardExp: 60 },
+    { id: "shrine_clearing", title: "Cleansing the Torii Steps", desc: "Inspect the mossy steps of Komoda Shrine for Mongol scouts.", status: "active", rewardExp: 90 }
   ]
 };
 
-// --- SPATIAL WORLD MAP (THE CARTOGRAPHER) ---
-const LOCATIONS = {
-  treehouse: {
-    id: "treehouse",
-    name: "Secret Treehouse (樹上隠れ家)",
-    videoId: "6hwi72ttX1s",
-    weather: "🌧️ Rainstorm &bull; Twilight",
-    desc: "A cozy sanctuary built into the boughs of an ancient sacred oak. Rain taps peacefully on the shingle roof; an unlit iron stove sits beside a wicker hammock.",
-    connected: ["meadow"],
-    npcs: ["aoi"],
-    quickActions: [
-      "Light the iron stove with matches",
-      "Brew hot tea with Aoi",
-      "Climb down the wooden ladder to the Meadow",
-      "Listen to the rainstorm outside the window"
+// --- SPATIAL MAP OF TSUSHIMA (THE WIND CARTOGRAPHER) ---
+const TSUSHIMA_LOCATIONS = {
+  golden_forest: {
+    id: "golden_forest",
+    name: "Golden Forest (黄金の森)",
+    atmosphere: "Crimson Maples &bull; Autumn Dusk",
+    desc: "A vast cathedral of towering golden ginkgo and deep crimson Japanese maples. Scarlet leaves swirl in gusts of sea breeze; a small reflection pool mirrors the twilight sky.",
+    connected: ["komoda_shrine", "bamboo_grove"],
+    npcs: ["yuna"],
+    tactics: [
+      "Compose Haiku at Reflection Pool",
+      "Play Shakuhachi to Summon Guiding Wind",
+      "Speak with Yuna beside the mossy lantern",
+      "Ride North to the Silent Bamboo Grove"
     ]
   },
-  meadow: {
-    id: "meadow",
-    name: "Sunlit Meadow (日だまりの野原)",
-    videoId: "qHiYRNMq11A",
-    weather: "🌤️ Gentle Breeze &bull; Sunbeams",
-    desc: "A wide, sloping expanse of tall clover and wild buttercups. A calico cat rests by an old wooden bicycle; birds sing quietly in the elderberry bushes.",
-    connected: ["treehouse", "cottage", "shrine"],
-    npcs: ["sho", "tanuki"],
-    quickActions: [
-      "Search the tall grass for wild herbs",
-      "Pet the resting calico cat",
-      "Take the path to Hearth Cottage",
-      "Walk toward the mountain Torii Shrine",
-      "Climb back up to the Treehouse"
+  komoda_shrine: {
+    id: "komoda_shrine",
+    name: "Komoda Shinto Shrine (小茂田の神社)",
+    atmosphere: "Sacred Torii &bull; Mountain Mist",
+    desc: "Ancient stone lanterns line moss-clad steps ascending to a vermilion Torii gate. Paper prayer ribbons (Shide) flutter violently in the alpine gust.",
+    connected: ["golden_forest", "suribachi_camp"],
+    npcs: ["masako"],
+    tactics: [
+      "Bow and Purify Hands at Chozuya",
+      "Scout the trail toward the Mongol Camp",
+      "Converse with Lady Masako",
+      "Return South to the Golden Forest"
     ]
   },
-  cottage: {
-    id: "cottage",
-    name: "Spirit Hearth Cottage (里の台所)",
-    videoId: "MVbeErLb-NQ",
-    weather: "🍳 Warm Hearth &bull; Afternoon",
-    desc: "A rustic stone cottage with a thatched roof. Racks of dried persimmons and garlic hang from the eaves; a pot of vegetable broth simmers on clay coals.",
-    connected: ["meadow"],
-    npcs: ["haku"],
-    quickActions: [
-      "Greet Elder Haku by the hearth",
-      "Offer to chop firewood in the garden",
-      "Ask Elder Haku about the ancient forest spirits",
-      "Return to the Meadow"
+  bamboo_grove: {
+    id: "bamboo_grove",
+    name: "Silent Bamboo Grove (静寂の竹林)",
+    atmosphere: "Emerald Stems &bull; Drifting Fog",
+    desc: "Endless stalks of towering emerald bamboo clatter softly against one another in the mountain draft. A bamboo strike training stand sits silently beside a small brook.",
+    connected: ["golden_forest", "suribachi_camp"],
+    npcs: ["ishikawa"],
+    tactics: [
+      "Practice Katana Strikes at Bamboo Stand",
+      "Listen for distant Mongol scouts in the mist",
+      "Meditate upon Bushido",
+      "Return to the Golden Forest"
     ]
   },
-  shrine: {
-    id: "shrine",
-    name: "Twilight Torii Gate (黄昏の鳥居)",
-    videoId: "oylirMJXN08",
-    weather: "⛩️ Mountain Mist &bull; Dusk",
-    desc: "Moss-carpeted stone steps leading to an ancient weathered vermilion Torii. Spirit ribbons flutter in the alpine wind; mountain lanterns flicker to life.",
-    connected: ["meadow"],
-    npcs: ["ren"],
-    quickActions: [
-      "Approach the stone water basin (Chozuya)",
-      "Speak with Ren the Rival",
-      "Ring the tarnished prayer bell",
-      "Descend back to the Meadow"
+  suribachi_camp: {
+    id: "suribachi_camp",
+    name: "Mongol War Camp (蒙古の兵営)",
+    atmosphere: "War Banners &bull; Torchfire",
+    desc: "A palisade fort flying horse-tail war banners. Smoke rises from blackened campfires; armored Mongol sentries pace atop wooden watchtowers.",
+    connected: ["komoda_shrine", "bamboo_grove"],
+    npcs: ["mongol_scout"],
+    tactics: [
+      "Issue a Standoff Challenge (一騎討ち)",
+      "Creep silently across rooftops with Kunai",
+      "Observe patrol routes from high reeds",
+      "Retreat South toward Komoda Shrine"
     ]
   }
 };
 
-// --- YOUTUBE AMBIENCE AUDIO/VIDEO ENGINE ---
-let ytPlayer = null;
-let soundscapeActive = false;
+// --- GHOST OF TSUSHIMA CANVAS ENGINE (WIND & FALLING LEAVES) ---
+const canvas = document.getElementById('windCanvas');
+const ctx = canvas.getContext('2d');
+let leaves = [];
+let windStrength = 1.2;
 
-window.onYouTubeIframeAPIReady = function() {
-  ytPlayer = new YT.Player('ytPlayer', {
-    videoId: LOCATIONS.treehouse.videoId,
-    playerVars: {
-      autoplay: 1,
-      loop: 1,
-      playlist: LOCATIONS.treehouse.videoId,
-      controls: 0,
-      showinfo: 0,
-      modestbranding: 1,
-      mute: 1,
-      playsinline: 1,
-      rel: 0
-    },
-    events: {
-      onReady: function(e) {
-        e.target.playVideo();
-        if (soundscapeActive) e.target.unMute();
-      }
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+class MapleLeaf {
+  constructor() {
+    this.reset();
+  }
+  reset() {
+    this.x = Math.random() * (canvas.width + 200) - 100;
+    this.y = -20 - Math.random() * 100;
+    this.size = 10 + Math.random() * 14;
+    this.speedX = (1.5 + Math.random() * 2.5) * windStrength;
+    this.speedY = 1.0 + Math.random() * 1.8;
+    this.rotation = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 0.04;
+    this.opacity = 0.4 + Math.random() * 0.5;
+    // Tsushima autumn color palette: vivid scarlet, burnt orange, golden yellow
+    const colors = [
+      '#dc2626', '#b91c1c', '#ea580c', '#f59e0b', '#d97706', '#7f1d1d'
+    ];
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+  }
+  update() {
+    this.x += this.speedX * (windStrength * 0.8);
+    this.y += this.speedY;
+    this.rotation += this.rotSpeed;
+    if (this.y > canvas.height + 20 || this.x > canvas.width + 100) {
+      this.reset();
     }
-  });
-};
-
-function switchLocationAmbience(videoId) {
-  if (ytPlayer && ytPlayer.loadVideoById) {
-    ytPlayer.loadVideoById({
-      videoId: videoId,
-      startSeconds: 0
-    });
-    if (!soundscapeActive) ytPlayer.mute();
+  }
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rotation);
+    ctx.globalAlpha = this.opacity;
+    ctx.fillStyle = this.color;
+    
+    // Draw stylized Japanese maple leaf polygon (5-pointed silhouette)
+    ctx.beginPath();
+    ctx.moveTo(0, -this.size);
+    ctx.lineTo(this.size * 0.35, -this.size * 0.4);
+    ctx.lineTo(this.size * 0.9, -this.size * 0.5);
+    ctx.lineTo(this.size * 0.45, 0);
+    ctx.lineTo(this.size * 0.7, this.size * 0.6);
+    ctx.lineTo(0, this.size * 0.25);
+    ctx.lineTo(-this.size * 0.7, this.size * 0.6);
+    ctx.lineTo(-this.size * 0.45, 0);
+    ctx.lineTo(-this.size * 0.9, -this.size * 0.5);
+    ctx.lineTo(-this.size * 0.35, -this.size * 0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 }
+
+for (let i = 0; i < 45; i++) {
+  const leaf = new MapleLeaf();
+  leaf.y = Math.random() * canvas.height;
+  leaves.push(leaf);
+}
+
+function animateCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < leaves.length; i++) {
+    leaves[i].update();
+    leaves[i].draw();
+  }
+  requestAnimationFrame(animateCanvas);
+}
+animateCanvas();
+
+function triggerWindGust() {
+  windStrength = 3.5;
+  setTimeout(() => {
+    const fadeInterval = setInterval(() => {
+      windStrength = Math.max(1.2, windStrength - 0.1);
+      if (windStrength <= 1.2) clearInterval(fadeInterval);
+    }, 100);
+  }, 1200);
+}
+
+// --- PURE WEB AUDIO SYNTHESIZER (ZERO ADS, ZERO NETWORK) ---
+let audioCtx = null;
+let soundActive = false;
+let windNoiseNode = null;
 
 function toggleSoundscape() {
-  soundscapeActive = !soundscapeActive;
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  soundActive = !soundActive;
   const btn = document.getElementById('soundscapeBtn');
-  const label = document.getElementById('soundscapeLabel');
-  if (ytPlayer) {
-    if (soundscapeActive) {
-      ytPlayer.unMute();
-      ytPlayer.setVolume(50);
-      btn.classList.add('active');
-      label.textContent = "Audio: Playing";
-    } else {
-      ytPlayer.mute();
-      btn.classList.remove('active');
-      label.textContent = "Audio: Off";
-    }
+  const txt = document.getElementById('soundscapeText');
+
+  if (soundActive) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    startWindSynth();
+    playShakuhachiTone(329.63, 2.5); // Warm E4 flute note
+    btn.classList.add('active');
+    txt.textContent = 'Wind: Gusting';
+  } else {
+    stopWindSynth();
+    btn.classList.remove('active');
+    txt.textContent = 'Wind: Off';
   }
 }
 
-// --- MULTI-AGENT ORCHESTRATION PIPELINE ---
+function startWindSynth() {
+  if (!audioCtx) return;
+  const bufferSize = audioCtx.sampleRate * 2;
+  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    output[i] = Math.random() * 2 - 1;
+  }
+  const whiteNoise = audioCtx.createBufferSource();
+  whiteNoise.buffer = noiseBuffer;
+  whiteNoise.loop = true;
 
-// Agent 1: The Arbiter (Rules, Anti-Cheat, Stats & Inventory)
-function evaluateArbiter(playerInput) {
-  const lower = playerInput.toLowerCase();
-  
-  // Anti-cheat detection: impossible technology or god-moding
-  const impossibleWords = ["nuke", "nuclear", "gun", "laser", "machine gun", "invincible", "god mode", "kill all", "destroy earth", "teleport to end", "hack"];
-  for (const word of impossibleWords) {
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(320, audioCtx.currentTime);
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+
+  whiteNoise.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  whiteNoise.start();
+  windNoiseNode = { source: whiteNoise, gain: gain };
+}
+
+function stopWindSynth() {
+  if (windNoiseNode) {
+    try {
+      windNoiseNode.source.stop();
+      windNoiseNode.source.disconnect();
+    } catch (e) {}
+    windNoiseNode = null;
+  }
+}
+
+function playShakuhachiTone(freq = 440, duration = 2.0) {
+  if (!audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+// --- MULTI-AGENT TSUSHIMA COUNCIL ---
+
+// Agent 1: The Bushido & Ghost Arbiter (Anti-Cheat & Rules)
+function evaluateArbiter(input) {
+  const lower = input.toLowerCase();
+  const modernExploits = ['nuke', 'gun', 'laser', 'machine gun', 'teleport', 'invincible', 'god mode', 'car', 'missile', 'cheat', 'kill all'];
+  for (const word of modernExploits) {
     if (lower.includes(word)) {
       return {
         blocked: true,
-        reason: `*The Arbiter raises a pale hand, nullifying your utterance.* In the sanctuary of Kodama, ancient natural harmony prevails. You are a humble traveler clad in linen and straw, bound by the fragile physics of flesh and forest. Impossible conjurations like "${word}" disperse like mist.`
+        reason: '*The Bushido Arbiter raises his scarred hand in stern condemnation.* In Tsushima, steel, honor, and nature govern every step. You are Jin Sakai—an exiled samurai bound by the discipline of flesh and katana. Impossible fabrications such as \"' + word + '\" disintegrate before the code of the samurai.'
       };
     }
   }
-
-  // Energy expenditure
-  if (gameState.player.energy < 10 && (lower.includes("run") || lower.includes("climb") || lower.includes("chop"))) {
-    return {
-      blocked: true,
-      reason: `*The Arbiter notes your trembling limbs.* Your stamina is exhausted (${gameState.player.energy}/100). You must rest in the hammock or drink warm tea to restore your vigor before exerting yourself further.`
-    };
-  }
-
   return { blocked: false };
 }
 
-// Agent 2: The Cartographer (Spatial Separation & Presence)
-function evaluateCartographer(playerInput) {
-  const lower = playerInput.toLowerCase();
-  const currentLoc = LOCATIONS[gameState.player.location];
+// Agent 2: The Wind Cartographer (Spatial Proximity)
+function evaluateCartographer(input) {
+  const lower = input.toLowerCase();
+  const currentLoc = TSUSHIMA_LOCATIONS[gameState.player.location];
 
-  // Check NPC target proximity
   const npcLocationMap = {
-    "haku": "cottage",
-    "elder": "cottage",
-    "ren": "shrine",
-    "rival": "shrine",
-    "sho": "meadow",
-    "cat": "meadow",
-    "aoi": "treehouse"
+    'yuna': 'golden_forest',
+    'masako': 'komoda_shrine',
+    'lady masako': 'komoda_shrine',
+    'ishikawa': 'bamboo_grove',
+    'sensei': 'bamboo_grove',
+    'mongol': 'suribachi_camp',
+    'khotun': 'suribachi_camp'
   };
 
   for (const [npcKey, expectedLoc] of Object.entries(npcLocationMap)) {
     if (lower.includes(npcKey) && gameState.player.location !== expectedLoc) {
-      const targetName = npcKey.charAt(0).toUpperCase() + npcKey.slice(1);
-      const expectedName = LOCATIONS[expectedLoc].name;
+      const npcName = npcKey.toUpperCase();
+      const locName = TSUSHIMA_LOCATIONS[expectedLoc].name;
       return {
         blocked: true,
-        reason: `🧭 *The Cartographer draws a line across the parchment map.* You are currently at the **${currentLoc.name}**. ${targetName} is located far away at **${expectedName}**. Their voice cannot cross the rain-swept valleys; you must physically travel there across the trails to speak with them.`
+        reason: '🧭 *The Wind Cartographer traces your position across Tsushima.* You stand at **' + currentLoc.name + '**. ' + npcName + ' is across the province at **' + locName + '**. The wind carries only silence across that distance; you must ride your steed across the island to face them.'
       };
     }
   }
-
   return { blocked: false };
 }
 
-// Agent 3: The Trouble & Rival Agent (Chaos Injection)
-function generateTroubleEvent() {
-  const troubles = [
-    {
-      title: "Sudden Gust",
-      text: "⚡ *A sudden alpine squall rattles the cedar branches!* A gust of cold wind sweeps through the shutters, threatening to blow away loose parchment. Your heart skips a beat as rain pelts the windowpanes.",
-      energyDelta: -5
-    },
-    {
-      title: "Tanuki's Mischief",
-      text: "⚡ *A rustle in the rafters!* A round-bellied spirit tanuki with a leaf perched on its head peers down curiously, nudging a brass button off the shelf before vanishing with a giggle.",
-      energyDelta: 0
-    },
-    {
-      title: "Distant Footsteps",
-      text: "⚡ *From the misty trail below, the clang of a scabbard echoes.* Ren, the wanderer with the wooden bokken, is nearby. His sharp, critical eyes scan the trees, seeking a rival worthy of his discipline.",
-      energyDelta: 0
-    }
-  ];
-  return troubles[Math.floor(Math.random() * troubles.length)];
-}
-
-// Agent 4: The Companion & Romance Foil (Aoi)
-function getAoiReaction(playerInput) {
-  const lower = playerInput.toLowerCase();
-  if (lower.includes("tea") || lower.includes("warm") || lower.includes("drink")) {
-    gameState.player.bonds.aoi.points = Math.min(100, gameState.player.bonds.aoi.points + 5);
-    return `*Aoi's cheeks warm with a shy, delicate smile as she cups her hands around the steaming mug* "Thank you... The forest feels less lonely when we share tea like this. Listen to how the rain softens the mountain... Stay close to the stove, alright?" (Affection +5)`;
+// Agent 3: Companion Foil (Yuna)
+function getYunaReaction(input) {
+  const lower = input.toLowerCase();
+  if (lower.includes('yuna') || lower.includes('speak') || lower.includes('talk') || lower.includes('ally')) {
+    gameState.player.bonds.yuna.points = Math.min(100, gameState.player.bonds.yuna.points + 5);
+    return '*Yuna leans back against the mossy lantern, sharpening an iron dagger with steady rhythm. Her gaze meets yours, fierce yet guarded.* \"Jin. The Mongol banners are spreading toward Komoda. If we survive this war, you and I are having warm sake in Tsutsu... Until then, keep that sword arm steady.\" (Bond +5)';
   }
-  if (lower.includes("stove") || lower.includes("fire") || lower.includes("light") || lower.includes("match")) {
-    gameState.player.bonds.aoi.points = Math.min(100, gameState.player.bonds.aoi.points + 4);
-    return `*Aoi watches the orange embers ignite with wide, luminous amber eyes* "Oh, it caught! The aroma of dry cedar is so comforting. You have such gentle hands, Traveler." (Affection +4)`;
-  }
-  if (lower.includes("aoi") || lower.includes("hello") || lower.includes("speak") || lower.includes("talk")) {
-    return `*Aoi tucks a stray strand of black hair behind her ear, her voice soft as falling blossom* "I was just grinding dried camellia petals for medicine. I'm glad you're here. The storm sounds fierce tonight, but inside with you, it feels safe."`;
+  if (lower.includes('flute') || lower.includes('music') || lower.includes('wind')) {
+    gameState.player.bonds.yuna.points = Math.min(100, gameState.player.bonds.yuna.points + 4);
+    return '*Yuna pauses, looking up into the swirling canopy of red maples as your melody rings clear.* \"My mother used to say the wind carries the spirits of those we lost. When you play like that, Jin... I almost believe it.\" (Bond +4)';
   }
   return null;
 }
 
-// Agent 5: The Chronicler (Quests & State Transitions)
-function processGameTurn(playerInput) {
-  const lower = playerInput.toLowerCase().trim();
-  const currentLoc = LOCATIONS[gameState.player.location];
+// Agent 4: Combat & Trouble Agent
+function generateTroubleEncounter() {
+  const encounters = [
+    {
+      title: 'Mongol Scouting Horn',
+      text: '🔥 *A guttural brass horn wails through the red maples!* Three Mongol scouts on horseback gallop along the mountain ridge, brandishing curved sabers and watching for samurai survivors.',
+      resolveLoss: 1
+    },
+    {
+      title: 'Ambush of Straw Hat Ronin',
+      text: '⚔️ *The rustle of pampas grass parts swiftly.* A rogue Ronin with a woven sedge hat steps onto the path, his thumb clicking his steel blade a quarter-inch from the scabbard.',
+      resolveLoss: 0
+    },
+    {
+      title: 'A Sudden Storm Squall',
+      text: '🌪️ *The Guiding Wind roars into a sudden mountain tempest!* Leaves flurry like scarlet blades, whipping your haori cloak and scattering torch embers.',
+      resolveLoss: 0
+    }
+  ];
+  return encounters[Math.floor(Math.random() * encounters.length)];
+}
 
-  // 1. Anti-Cheat & Rules Check (The Arbiter)
-  const arbiterCheck = evaluateArbiter(playerInput);
-  if (arbiterCheck.blocked) {
-    appendEntry("arbiter", "The Arbiter (Rules & Anti-Cheat)", arbiterCheck.reason);
+// --- TURN PROCESSING ---
+function processSamuraiAction(input) {
+  const lower = input.toLowerCase().trim();
+  const currentLoc = TSUSHIMA_LOCATIONS[gameState.player.location];
+
+  // 1. Anti-Cheat & Bushido Evaluation
+  const arbiter = evaluateArbiter(input);
+  if (arbiter.blocked) {
+    appendEntry('arbiter', 'The Bushido Arbiter', arbiter.reason);
     return;
   }
 
-  // 2. Spatial & Proximity Check (The Cartographer)
-  const cartographerCheck = evaluateCartographer(playerInput);
-  if (cartographerCheck.blocked) {
-    appendEntry("trouble", "The Cartographer (Spatial Boundary)", cartographerCheck.reason);
+  // 2. Spatial Presence Evaluation
+  const cartographer = evaluateCartographer(input);
+  if (cartographer.blocked) {
+    appendEntry('trouble', 'The Wind Cartographer', cartographer.reason);
     return;
   }
 
   // Record player action
-  appendEntry("player", gameState.player.name, playerInput);
+  appendEntry('player', gameState.player.name, input);
 
   // 3. Travel Handling
-  if (lower.includes("climb down") || lower.includes("go to meadow") || (lower.includes("meadow") && lower.includes("go"))) {
-    travelTo("meadow");
+  if (lower.includes('shrine') && lower.includes('ride') || (lower.includes('go to shrine') || lower.includes('komoda'))) {
+    travelToProvince('komoda_shrine');
     return;
   }
-  if (lower.includes("climb up") || (lower.includes("treehouse") && lower.includes("go"))) {
-    travelTo("treehouse");
+  if (lower.includes('bamboo') && (lower.includes('ride') || lower.includes('go'))) {
+    travelToProvince('bamboo_grove');
     return;
   }
-  if (lower.includes("cottage") && lower.includes("go")) {
-    travelTo("cottage");
+  if (lower.includes('forest') && (lower.includes('ride') || lower.includes('go') || lower.includes('golden'))) {
+    travelToProvince('golden_forest');
     return;
   }
-  if (lower.includes("shrine") && lower.includes("go")) {
-    travelTo("shrine");
+  if (lower.includes('camp') && (lower.includes('ride') || lower.includes('go') || lower.includes('mongol'))) {
+    travelToProvince('suribachi_camp');
     return;
   }
 
-  // 4. Companion Interaction (Aoi)
-  if (gameState.player.location === "treehouse") {
-    const aoiReply = getAoiReaction(playerInput);
-    if (aoiReply) {
-      appendCharacterEntry("Aoi (Spirit Herbalist)", "🌸", aoiReply, gameState.player.bonds.aoi.points);
-      checkQuestProgress(playerInput);
-      updateHUD();
-      return;
-    }
-  }
-
-  // 5. Environmental & Interaction Parsing
-  if (lower.includes("stove") || lower.includes("fire") || lower.includes("match")) {
-    if (gameState.player.location === "treehouse") {
-      gameState.player.energy = Math.min(100, gameState.player.energy + 20);
-      gameState.player.exp += 30;
-      appendEntry("narrative", "Forest Chronicle", "*You strike a sulfur match against the cast-iron stove. A brilliant blue spark flares, catching the dry cedar kindling. Within moments, cheerful golden flames crackle behind the grated door, sending deep, comforting warmth throughout the entire canopy treehouse. The chill vanishes from your bones.* (Energy +20, EXP +30)");
-      completeQuest("hearth");
-      updateHUD();
-      return;
-    }
-  }
-
-  if (lower.includes("rest") || lower.includes("hammock") || lower.includes("sleep")) {
-    gameState.player.hp = Math.min(100, gameState.player.hp + 20);
-    gameState.player.energy = Math.min(100, gameState.player.energy + 40);
-    appendEntry("narrative", "Forest Chronicle", "*You settle into the woven wicker hammock as the rhythmic drumming of rain lulls your spirit. Breathing in the fresh scent of oak bark and damp moss, your weary body relaxes completely. When you open your eyes, your vigor is fully renewed.* (HP +20, Energy +40)");
+  // 4. Guiding Wind & Flute
+  if (lower.includes('flute') || lower.includes('shakuhachi') || lower.includes('wind')) {
+    triggerWindGust();
+    playShakuhachiTone(329.63, 3.0);
+    gameState.player.resolve = Math.min(gameState.player.maxResolve, gameState.player.resolve + 1);
+    appendEntry('narrative', 'The Guiding Wind (導く風)', '*You lift the carved bamboo shakuhachi to your lips. A pure, resonant note pierces the autumn dusk. The trees answer immediately—a tremendous gust of wind surges through the canopy, carrying a river of scarlet maple leaves north toward destiny.* (Resolve +1)');
     updateHUD();
     return;
   }
 
-  // 6. Trouble & Chaos Chance (1 in 4 turns)
-  if (Math.random() < 0.25) {
-    const trouble = generateTroubleEvent();
-    appendEntry("trouble", `Fate & Chaos: ${trouble.title}`, trouble.text);
-    if (trouble.energyDelta) {
-      gameState.player.energy = Math.max(0, gameState.player.energy + trouble.energyDelta);
+  // 5. Haiku Composition
+  if (lower.includes('haiku') || lower.includes('compose') || lower.includes('reflect')) {
+    gameState.player.exp += 40;
+    triggerWindGust();
+    appendEntry('narrative', 'Haiku of Autumn Leaves (紅葉の俳句)', '*You kneel by the dark reflection pool, watching floating scarlet leaves mirror the dusk sky. You clear your mind:*\n\n*A leaf falls in silence,*\n*Carried upon the cold gale,*\n*The blade does not waver.*\n\n*Your spirit hardens with deep clarity.* (EXP +40)');
+    completeTale('first_leaf');
+    updateHUD();
+    return;
+  }
+
+  // 6. Companion Dialogue (Yuna)
+  if (gameState.player.location === 'golden_forest') {
+    const yunaResponse = getYunaReaction(input);
+    if (yunaResponse) {
+      appendCharacterEntry('Yuna (The Thief)', '🦊', yunaResponse, gameState.player.bonds.yuna.points);
+      updateHUD();
+      return;
     }
   }
 
-  // 7. General Atmospheric Reaction (The Ghibli World Simulator)
-  const atmosphericReactions = [
-    `*The wind stirs the canopy leaves outside, scattering droplets of rain against the glass. You examine your surroundings carefully, feeling the peaceful, living presence of the ancient trees breathing in unison with the forest floor.*`,
-    `*A soft golden lantern beam glints across your wooden tools. The quiet rustle of paper and the distant call of an owl remind you that this forest holds centuries of untouched lore, waiting for your journey.*`,
-    `*Rainwater trickles down the bamboo gutter into the clay barrel outside with a gentle, musical rhythm. Every breath fills your lungs with clean, cedar-scented mountain air.*`
-  ];
-  const narrativeText = atmosphericReactions[Math.floor(Math.random() * atmosphericReactions.length)];
-  appendEntry("narrative", "Forest Chronicle", narrativeText);
+  // 7. Katana Strikes & Combat
+  if (lower.includes('draw') || lower.includes('katana') || lower.includes('strike') || lower.includes('cut') || lower.includes('slash')) {
+    triggerWindGust();
+    gameState.player.exp += 30;
+    appendEntry('narrative', 'Sakai Steel (境井の太刀)', '*With blinding swiftness, your thumb releases the guard and the Sakai steel flashes through the dusk air! A clean, whistling arc cleaves the falling leaves cleanly in two before the blade slips back into the scabbard with a crisp, definitive metallic click.* (EXP +30)');
+    updateHUD();
+    return;
+  }
 
-  // Consume baseline energy
-  gameState.player.energy = Math.max(5, gameState.player.energy - 3);
+  // 8. Trouble & Enemy Encounter (1 in 4 turns)
+  if (Math.random() < 0.28) {
+    const trouble = generateTroubleEncounter();
+    appendEntry('trouble', trouble.title, trouble.text);
+    if (trouble.resolveLoss) {
+      gameState.player.resolve = Math.max(0, gameState.player.resolve - trouble.resolveLoss);
+    }
+  }
+
+  // 9. Ambient Narrative Reflection
+  const ambientEchoes = [
+    '*The mountain wind whispers through the cedar branches, rustling the fabric of your travel cloak. In the distance, sea waves break upon the rocky shores of Tsushima, constant and eternal.*',
+    '*A solitary white crane lifts from the wetland reeds, its wings catching the dying amber glow of dusk. The road ahead remains contested, but your spirit is resolute.*',
+    '*You adjust the tsuka-ito wrap on your katana hilt. The ancestors of Clan Sakai watch in silence from the mist.*'
+  ];
+  appendEntry('narrative', 'Chronicle of Tsushima', ambientEchoes[Math.floor(Math.random() * ambientEchoes.length)]);
+
   gameState.world.turn += 1;
   updateHUD();
 }
 
 // --- TRAVEL LOGIC ---
-function travelTo(targetLocationId) {
-  const current = LOCATIONS[gameState.player.location];
-  if (!current.connected.includes(targetLocationId)) {
-    appendEntry("trouble", "The Cartographer (Distance Enforced)", `🧭 You cannot journey directly from **${current.name}** to **${LOCATIONS[targetLocationId].name}**. There is no direct path! You must first travel through **${LOCATIONS[current.connected[0]].name}**.`);
+function travelToProvince(targetLocId) {
+  const current = TSUSHIMA_LOCATIONS[gameState.player.location];
+  if (!current.connected.includes(targetLocId)) {
+    appendEntry('trouble', 'The Wind Cartographer (Route Impassable)', '🧭 The ridges of Mount Jogaku block direct passage from **' + current.name + '** to **' + TSUSHIMA_LOCATIONS[targetLocId].name + '**. You must first ride through **' + TSUSHIMA_LOCATIONS[current.connected[0]].name + '**.');
     return;
   }
 
-  gameState.player.location = targetLocationId;
-  const target = LOCATIONS[targetLocationId];
-  gameState.player.energy = Math.max(0, gameState.player.energy - 10);
-  gameState.player.exp += 15;
+  gameState.player.location = targetLocId;
+  const target = TSUSHIMA_LOCATIONS[targetLocId];
+  triggerWindGust();
+  playShakuhachiTone(293.66, 2.0); // D4 note
 
-  // Switch YouTube background video
-  switchLocationAmbience(target.videoId);
+  appendEntry('narrative', 'Riding Across Tsushima (馬を駆る)', '🐎 *You summon your faithful steed with a whistle. Galloping through golden pampas grass and ancient stone bridges, the scent of pine and ocean gives way...*\n\n**You have arrived at: ' + target.name + '**\n' + target.desc);
 
-  appendEntry("narrative", "The Cartographer's Way", `🚶 *You gather your traveler's pouch and walk the trail, stepping carefully along mossy flagstones. The mist shifts and parts...*\n\n**You have arrived at: ${target.name}**\n${target.desc}`);
-  
   updateHUD();
-  renderQuickActions();
-  renderMap();
+  renderTactics();
+  renderLocationsMap();
 }
 
-function checkQuestProgress(playerInput) {
-  const lower = playerInput.toLowerCase();
-  if (lower.includes("stove") || lower.includes("fire") || lower.includes("hearth")) {
-    completeQuest("hearth");
+function completeTale(taleId) {
+  const t = gameState.tales.find(item => item.id === taleId);
+  if (t && t.status === 'active') {
+    t.status = 'completed';
+    gameState.player.exp += t.rewardExp;
+    appendEntry('narrative', '📜 Legend Increased: ' + t.title, '✨ **Tale Complete!** + ' + t.rewardExp + ' EXP gained. Your reputation as the Ghost spreads through the villages of Tsushima.');
+    checkLegendRankUp();
   }
 }
 
-function completeQuest(questId) {
-  const q = gameState.quests.find(item => item.id === questId);
-  if (q && q.status === "active") {
-    q.status = "completed";
-    gameState.player.exp += q.rewardExp;
-    appendEntry("narrative", "📜 The Chronicler: Quest Accomplished", `✨ **Quest Complete:** *${q.title}*!\nYou gained +${q.rewardExp} EXP. The chronicle records your deeds into the memory of the land.`);
-    checkLevelUp();
-  }
-}
-
-function checkLevelUp() {
+function checkLegendRankUp() {
   if (gameState.player.exp >= gameState.player.nextExp) {
     gameState.player.level += 1;
     gameState.player.exp -= gameState.player.nextExp;
-    gameState.player.nextExp = Math.floor(gameState.player.nextExp * 1.5);
-    gameState.player.maxHp += 15;
-    gameState.player.hp = gameState.player.maxHp;
-    gameState.player.maxEnergy += 10;
-    gameState.player.energy = gameState.player.maxEnergy;
-    appendEntry("arbiter", "⚖️ The Arbiter: Enlightenment", `🌟 **LEVEL UP!** You have achieved **Level ${gameState.player.level} (段位)**! Your spirit deepens; Max HP is now ${gameState.player.maxHp}, Max Energy is ${gameState.player.maxEnergy}.`);
+    gameState.player.nextExp = Math.floor(gameState.player.nextExp * 1.6);
+    gameState.player.maxHealth += 20;
+    gameState.player.health = gameState.player.maxHealth;
+    gameState.player.maxResolve = Math.min(6, gameState.player.maxResolve + 1);
+    gameState.player.rank = gameState.player.level === 2 ? 'Ghost of Clan Sakai (冥人)' : 'Avenging Storm (嵐の化身)';
+    appendEntry('arbiter', '⚖️ Legend Transcended', '🌟 **LEGEND ADVANCED!** You are now recognized as **' + gameState.player.rank + ' (Lv. ' + gameState.player.level + ')**! Maximum Health increased to ' + gameState.player.maxHealth + '; Maximum Resolve increased.');
   }
 }
 
 // --- UI RENDERING ---
 function appendEntry(type, title, text) {
-  const scroll = document.getElementById('chronicleScroll');
+  const viewport = document.getElementById('chronicleViewport');
   const card = document.createElement('div');
-  card.className = `entry-card ${type}`;
+  card.className = 'sumi-card ' + type;
 
-  if (type === "arbiter") {
-    card.innerHTML = `<span style="font-weight:700; color:#94a3b8; display:block; margin-bottom:4px;">${title}</span><div>${formatActions(text)}</div>`;
-  } else if (type === "trouble") {
-    card.innerHTML = `<span class="trouble-tag">${title}</span><div>${formatActions(text)}</div>`;
-  } else if (type === "player") {
-    card.innerHTML = `<span style="font-size:11px; color:#38bdf8; font-weight:700; display:block; margin-bottom:4px;">YOU</span><div>${formatActions(text)}</div>`;
+  if (type === 'arbiter') {
+    card.innerHTML = '<span style=\"font-weight:700; color:#94a3b8; display:block; margin-bottom:4px;\">' + title + '</span><div>' + formatMarkdown(text) + '</div>';
+  } else if (type === 'trouble') {
+    card.innerHTML = '<span class=\"trouble-heading\">' + title + '</span><div>' + formatMarkdown(text) + '</div>';
+  } else if (type === 'player') {
+    card.innerHTML = '<span style=\"font-size:11px; color:var(--ghost-cyan); font-weight:800; display:block; margin-bottom:4px;\">JIN SAKAI</span><div>' + formatMarkdown(text) + '</div>';
   } else {
-    card.innerHTML = `<div>${formatActions(text)}</div>`;
+    card.innerHTML = '<div>' + formatMarkdown(text) + '</div>';
   }
 
-  scroll.appendChild(card);
-  scroll.scrollTop = scroll.scrollHeight;
+  viewport.appendChild(card);
+  viewport.scrollTop = viewport.scrollHeight;
 }
 
 function appendCharacterEntry(name, icon, text, bondPoints) {
-  const scroll = document.getElementById('chronicleScroll');
+  const viewport = document.getElementById('chronicleViewport');
   const card = document.createElement('div');
-  card.className = 'entry-card character';
+  card.className = 'sumi-card character';
 
   card.innerHTML = `
-    <div class="char-avatar-box">${icon}</div>
-    <div class="char-content">
-      <div class="char-header-row">
-        <span class="char-title-name">${name}</span>
-        <span class="bond-badge">♥ Bond: ${bondPoints}/100</span>
+    <div class=\"char-mon-seal\">` + icon + `</div>
+    <div class=\"char-body\">
+      <div class=\"char-meta-row\">
+        <span class=\"char-honorific\">` + name + `</span>
+        <span class=\"bond-gauge\">♥ Devotion: ` + bondPoints + `/100</span>
       </div>
-      <div>${formatActions(text)}</div>
+      <div>` + formatMarkdown(text) + `</div>
     </div>
   `;
 
-  scroll.appendChild(card);
-  scroll.scrollTop = scroll.scrollHeight;
+  viewport.appendChild(card);
+  viewport.scrollTop = viewport.scrollHeight;
 }
 
-function formatActions(text) {
-  return text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+function formatMarkdown(text) {
+  return text.replace(/\\*([^\\*]+)\\*/g, '<em>$1</em>');
 }
 
-function renderQuickActions() {
-  const container = document.getElementById('quickActionsBar');
-  container.innerHTML = '';
-  const currentLoc = LOCATIONS[gameState.player.location];
+function renderTactics() {
+  const bar = document.getElementById('tacticsBar');
+  bar.innerHTML = '';
+  const current = TSUSHIMA_LOCATIONS[gameState.player.location];
 
-  currentLoc.quickActions.forEach(actionText => {
+  current.tactics.forEach(tactic => {
     const btn = document.createElement('button');
-    btn.className = 'action-pill-btn';
-    btn.innerHTML = `<span>🎋</span> ${actionText}`;
+    btn.className = 'tactic-btn';
+    btn.textContent = tactic;
     btn.onclick = () => {
-      document.getElementById('playerInput').value = actionText;
-      processGameTurn(actionText);
+      document.getElementById('playerActionInput').value = tactic;
+      processSamuraiAction(tactic);
     };
-    container.appendChild(btn);
+    bar.appendChild(btn);
   });
 }
 
 function updateHUD() {
-  const currentLoc = LOCATIONS[gameState.player.location];
-  document.getElementById('hudLocationName').textContent = currentLoc.name;
-  document.getElementById('hudWeather').innerHTML = currentLoc.weather;
+  const loc = TSUSHIMA_LOCATIONS[gameState.player.location];
+  document.getElementById('hudLocationName').textContent = loc.name;
+  document.getElementById('hudAtmosphere').innerHTML = loc.atmosphere;
   
-  document.getElementById('hudHpFill').style.width = `${(gameState.player.hp / gameState.player.maxHp) * 100}%`;
-  document.getElementById('hudHpText').textContent = `${gameState.player.hp}/${gameState.player.maxHp}`;
-  
-  document.getElementById('hudEnergyFill').style.width = `${(gameState.player.energy / gameState.player.maxEnergy) * 100}%`;
-  document.getElementById('hudEnergyText').textContent = `${gameState.player.energy}/${gameState.player.maxEnergy}`;
-  
-  document.getElementById('hudLevelText').textContent = `Lv. ${gameState.player.level}`;
+  document.getElementById('hudHealthBar').style.width = ((gameState.player.health / gameState.player.maxHealth) * 100) + '%';
+  document.getElementById('hudHealthText').textContent = gameState.player.health;
+
+  // Resolve Orbs
+  const orbsEl = document.getElementById('hudResolveOrbs');
+  let orbsHtml = '';
+  for (let i = 0; i < gameState.player.maxResolve; i++) {
+    orbsHtml += (i < gameState.player.resolve) ? '<span class=\"orb filled\">●</span>' : '<span class=\"orb empty\">○</span>';
+  }
+  orbsEl.innerHTML = orbsHtml;
+
+  document.getElementById('hudRankText').textContent = gameState.player.rank + ' (Lv. ' + gameState.player.level + ')';
 }
 
-function renderMap() {
-  const grid = document.getElementById('mapGrid');
+function renderLocationsMap() {
+  const grid = document.getElementById('locationsGrid');
   grid.innerHTML = '';
 
-  Object.values(LOCATIONS).forEach(loc => {
-    const isCurrent = loc.id === gameState.player.location;
-    const isConnected = LOCATIONS[gameState.player.location].connected.includes(loc.id);
+  Object.values(TSUSHIMA_LOCATIONS).forEach(loc => {
+    const isHere = loc.id === gameState.player.location;
+    const isAdjacent = TSUSHIMA_LOCATIONS[gameState.player.location].connected.includes(loc.id);
 
-    const card = document.createElement('div');
-    card.className = `location-card ${isCurrent ? 'current' : ''}`;
-    
-    card.innerHTML = `
-      <div class="location-card-title">
-        <span>${loc.name}</span>
-        ${isCurrent ? '<span style="color:var(--ghibli-leaf); font-size:11px;">[Here]</span>' : ''}
+    const cell = document.createElement('div');
+    cell.className = 'loc-cell ' + (isHere ? 'active-here' : '');
+
+    cell.innerHTML = `
+      <div class=\"loc-title-row\">
+        <span>` + loc.name + `</span>
+        ` + (isHere ? '<span style=\"color:var(--maple-red); font-size:11px;\">【現在地】</span>' : '') + `
       </div>
-      <div class="location-card-desc">${loc.desc}</div>
-      <div class="location-card-npcs">Residents: ${loc.npcs.join(', ')}</div>
-      <button class="travel-btn" ${isCurrent || !isConnected ? 'disabled' : ''} onclick="travelFromMap('${loc.id}')">
-        ${isCurrent ? 'Currently Here' : isConnected ? 'Travel Here (10 Energy)' : 'Path Locked (Too Far)'}
+      <div class=\"loc-desc\">` + loc.desc + `</div>
+      <div class=\"loc-inhabitants\">Allies & Shadows: ` + loc.npcs.join(', ') + `</div>
+      <button class=\"loc-ride-btn\" ` + (isHere || !isAdjacent ? 'disabled' : '') + ` onclick=\"rideToLocation('` + loc.id + `')\">
+        ` + (isHere ? 'Currently Stationed' : isAdjacent ? 'Ride Horse Here' : 'Path Impassable') + `
       </button>
     `;
-    grid.appendChild(card);
+    grid.appendChild(cell);
   });
 }
 
-window.travelFromMap = function(locId) {
+window.rideToLocation = function(id) {
   document.getElementById('mapModal').classList.remove('open');
-  travelTo(locId);
+  travelToProvince(id);
 };
 
-function renderInventoryAndBonds() {
-  const invGrid = document.getElementById('inventoryGrid');
-  invGrid.innerHTML = '';
+function renderGearAndBonds() {
+  const grid = document.getElementById('gearGrid');
+  grid.innerHTML = '';
   gameState.player.inventory.forEach(item => {
-    const box = document.createElement('div');
-    box.className = 'item-box';
-    box.innerHTML = `
-      <div class="item-icon">${item.icon}</div>
-      <div class="item-name">${item.name}</div>
-      <div class="item-qty">Qty: ${item.qty}</div>
+    const cell = document.createElement('div');
+    cell.className = 'gear-cell';
+    cell.innerHTML = `
+      <div class=\"gear-icon\">` + item.icon + `</div>
+      <div class=\"gear-name\">` + item.name + `</div>
+      <div class=\"gear-qty\">Count: ` + item.qty + `</div>
     `;
-    invGrid.appendChild(box);
+    grid.appendChild(cell);
   });
 
-  const bondsList = document.getElementById('bondsList');
-  bondsList.innerHTML = '';
+  const cluster = document.getElementById('bondsCluster');
+  cluster.innerHTML = '';
   Object.values(gameState.player.bonds).forEach(bond => {
-    const row = document.createElement('div');
-    row.className = 'bond-row';
-    row.innerHTML = `
+    const tile = document.createElement('div');
+    tile.className = 'bond-tile';
+    tile.innerHTML = `
       <div>
-        <span style="font-weight:700;">${bond.icon} ${bond.name}</span>
-        <div style="font-size:11px; color:var(--text-dim);">${bond.title}</div>
+        <span style=\"font-weight:700;\">` + bond.icon + ' ' + bond.name + `</span>
+        <div style=\"font-size:11px; color:var(--washi-dim);\">` + bond.title + `</div>
       </div>
-      <div style="text-align:right;">
-        <span style="color:var(--ghibli-sakura); font-weight:700;">♥ ${bond.points}/100</span>
+      <div style=\"text-align:right;\">
+        <span style=\"color:var(--maple-red); font-weight:700;\">♥ Devotion: ` + bond.points + `/100</span>
       </div>
     `;
-    bondsList.appendChild(row);
+    cluster.appendChild(tile);
   });
 }
 
-function renderQuests() {
-  const container = document.getElementById('questsContainer');
-  container.innerHTML = '';
-  gameState.quests.forEach(q => {
+function renderTales() {
+  const list = document.getElementById('talesList');
+  list.innerHTML = '';
+  gameState.tales.forEach(tale => {
     const item = document.createElement('div');
-    item.style.padding = '12px';
-    item.style.background = 'rgba(255,255,255,0.03)';
-    item.style.borderRadius = '6px';
+    item.style.padding = '14px';
+    item.style.background = 'rgba(255,255,255,0.025)';
+    item.style.border = '1px solid var(--sumi-border)';
     item.style.marginBottom = '8px';
     item.innerHTML = `
-      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-        <span style="font-weight:700; color:#f3f4f6;">${q.title}</span>
-        <span style="font-size:11px; color:${q.status === 'completed' ? 'var(--ghibli-leaf)' : 'var(--kanji-gold)'};">
-          ${q.status === 'completed' ? '✓ Completed' : '● Active'}
+      <div style=\"display:flex; justify-content:space-between; margin-bottom:4px;\">
+        <span style=\"font-weight:700;\">` + tale.title + `</span>
+        <span style=\"font-size:11px; color:` + (tale.status === 'completed' ? 'var(--bamboo-gold)' : 'var(--maple-red)') + `;\">
+          ` + (tale.status === 'completed' ? '✓ Mastered' : '● Active Tale') + `
         </span>
       </div>
-      <div style="font-size:12px; color:var(--text-dim);">${q.desc}</div>
-      <div style="font-size:11px; color:var(--ghibli-leaf); margin-top:4px;">Reward: +${q.rewardExp} EXP</div>
+      <div style=\"font-size:12px; color:var(--washi-dim); line-height:1.5;\">` + tale.desc + `</div>
+      <div style=\"font-size:11px; color:var(--bamboo-gold); margin-top:4px;\">Legendary Boon: +` + tale.rewardExp + ` EXP</div>
     `;
-    container.appendChild(item);
+    list.appendChild(item);
   });
 }
 
-function setupEvents() {
-  const input = document.getElementById('playerInput');
-  const sendBtn = document.getElementById('actionSendBtn');
+function setupListeners() {
+  const input = document.getElementById('playerActionInput');
+  const btn = document.getElementById('sendActionBtn');
 
   function submitAction() {
     const val = input.value.trim();
     if (!val) return;
     input.value = '';
-    processGameTurn(val);
+    processSamuraiAction(val);
   }
 
-  sendBtn.addEventListener('click', submitAction);
+  btn.addEventListener('click', submitAction);
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -583,7 +682,7 @@ function setupEvents() {
 
   // Modals
   document.getElementById('openMapBtn').addEventListener('click', () => {
-    renderMap();
+    renderLocationsMap();
     document.getElementById('mapModal').classList.add('open');
   });
   document.getElementById('closeMapModal').addEventListener('click', () => {
@@ -591,19 +690,19 @@ function setupEvents() {
   });
 
   document.getElementById('openInventoryBtn').addEventListener('click', () => {
-    renderInventoryAndBonds();
+    renderGearAndBonds();
     document.getElementById('inventoryModal').classList.add('open');
   });
   document.getElementById('closeInventoryModal').addEventListener('click', () => {
     document.getElementById('inventoryModal').classList.remove('open');
   });
 
-  document.getElementById('openQuestsBtn').addEventListener('click', () => {
-    renderQuests();
-    document.getElementById('questsModal').classList.add('open');
+  document.getElementById('openTalesBtn').addEventListener('click', () => {
+    renderTales();
+    document.getElementById('talesModal').classList.add('open');
   });
-  document.getElementById('closeQuestsModal').addEventListener('click', () => {
-    document.getElementById('questsModal').classList.remove('open');
+  document.getElementById('closeTalesModal').addEventListener('click', () => {
+    document.getElementById('talesModal').classList.remove('open');
   });
 
   document.getElementById('openCouncilBtn').addEventListener('click', () => {
@@ -614,7 +713,7 @@ function setupEvents() {
   });
 
   window.addEventListener('click', (e) => {
-    ['mapModal', 'inventoryModal', 'questsModal', 'councilModal'].forEach(id => {
+    ['mapModal', 'inventoryModal', 'talesModal', 'councilModal'].forEach(id => {
       const el = document.getElementById(id);
       if (e.target === el) el.classList.remove('open');
     });
@@ -623,12 +722,11 @@ function setupEvents() {
 
 // Initial Boot
 window.addEventListener('DOMContentLoaded', () => {
-  setupEvents();
+  setupListeners();
   updateHUD();
-  renderQuickActions();
+  renderTactics();
 
-  // Initial Narrative Opening
-  appendEntry("narrative", "Prologue: The Treehouse in the Storm", 
-    `*Heavy summer rain drums rhythmically against the shake roof of the ancient cedar treehouse. Through the misty oval window, you watch raindrops cascade from broad oak leaves into the cloud-draped canopy below.*\n\n*Beside you, Aoi carefully arranges earthenware teacups on a low cypress table. The cast-iron potbelly stove stands cold, waiting for a match to spark its heart.*\n\n**Welcome to Kodama (木霊).** Your journey begins here.`
+  appendEntry('narrative', 'Prologue: Autumn in Tsushima (対馬の秋)',
+    '*The Guiding Wind sweeps gently down from the sacred peaks of Mount Jogaku, sending an endless drift of scarlet Japanese maple leaves tumbling across the stone lantern path.*\n\n*You are Jin Sakai. Behind you, the Golden Forest shimmers in the dying amber light of dusk. Yuna sits near the reflection pool, testing the edge of her dagger with watchful eyes.*\n\n**The island of Tsushima awaits your blade and your spirit.**'
   );
 });

@@ -1,235 +1,237 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>木霊 「KODAMA」 — A Ghibli Multi-Agent Adventure</title>
-  <link rel="stylesheet" href="./style.css?v=20261212_03">
+  <title>対馬の風 「TSUSHIMA」 — The Ghost's Chronicle</title>
+  <link rel="stylesheet" href="./style.css?v=20261212_04">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;700;800&family=Noto+Serif+JP:wght@300;500;700&display=swap" rel="stylesheet">
 </head>
-<body>
-  <!-- BACKGROUND VIDEO AMBIENCE -->
-  <div class="video-background-container">
-    <div id="ytPlayer"></div>
-    <div class="video-overlay-vignette"></div>
-  </div>
+<body class="tsushima-theme">
+  <!-- GUIDING WIND & DRIFTING MAPLE LEAVES CANVAS (NO YOUTUBE ADS) -->
+  <canvas id="windCanvas" class="wind-ambient-canvas"></canvas>
+  <div class="cinematic-vignette"></div>
 
-  <div class="game-layout">
-    <!-- TOP JAPANESE MINIMAL HUD -->
-    <header class="game-hud">
-      <div class="hud-brand">
-        <span class="kanji-seal">木霊</span>
-        <div class="brand-text">
-          <h1 class="game-title">KODAMA</h1>
-          <span class="game-subtitle">The Wanderer's Tale &bull; Ghibli Chronicle</span>
+  <div class="cinema-frame">
+    <!-- TOP MINIMALIST JAPANESE HUD (NO OVALS) -->
+    <header class="tsushima-hud">
+      <div class="hud-mon-block">
+        <div class="mon-stamp">対馬</div>
+        <div class="title-meta">
+          <h1 class="main-title">TSUSHIMA</h1>
+          <span class="sub-title">冥人の道 &bull; Way of the Ghost</span>
         </div>
       </div>
 
-      <!-- STATUS BAR & STATS -->
-      <div class="hud-stats">
-        <div class="hud-pill" id="locationPill" title="Current Location">
-          <span class="pill-kanji">地</span>
-          <span id="hudLocationName">Secret Treehouse</span>
+      <!-- STATUS & RESOLVE GAUGES -->
+      <div class="hud-status-strip">
+        <div class="sharp-hud-box location-box">
+          <span class="box-tag">地</span>
+          <span id="hudLocationName">Golden Forest (黄金の森)</span>
         </div>
 
-        <div class="hud-pill" id="timeWeatherPill" title="Time & Atmosphere">
-          <span class="pill-kanji">気</span>
-          <span id="hudWeather">🌧️ Rainstorm &bull; Twilight</span>
+        <div class="sharp-hud-box time-box">
+          <span class="box-tag">風</span>
+          <span id="hudAtmosphere">Autumn Wind &bull; Dusk</span>
         </div>
 
-        <div class="hud-pill stat-hp" title="Health Points">
-          <span class="pill-kanji">命</span>
-          <div class="meter-bar"><div class="meter-fill hp-fill" id="hudHpFill" style="width: 100%;"></div></div>
-          <span id="hudHpText">100/100</span>
+        <div class="sharp-hud-box health-box">
+          <span class="box-tag">命</span>
+          <div class="health-gauge">
+            <div class="health-bar" id="hudHealthBar" style="width: 100%;"></div>
+          </div>
+          <span id="hudHealthText">100</span>
         </div>
 
-        <div class="hud-pill stat-energy" title="Stamina & Spirit Energy">
-          <span class="pill-kanji">気</span>
-          <div class="meter-bar"><div class="meter-fill energy-fill" id="hudEnergyFill" style="width: 80%;"></div></div>
-          <span id="hudEnergyText">80/100</span>
+        <div class="sharp-hud-box resolve-box" title="Samurai Resolve">
+          <span class="box-tag">気</span>
+          <div class="resolve-orbs" id="hudResolveOrbs">
+            <span class="orb filled">●</span>
+            <span class="orb filled">●</span>
+            <span class="orb filled">●</span>
+            <span class="orb empty">○</span>
+          </div>
         </div>
 
-        <div class="hud-pill stat-level" title="Level & Experience">
-          <span class="pill-kanji">段</span>
-          <span id="hudLevelText">Lv. 1</span>
+        <div class="sharp-hud-box rank-box">
+          <span class="box-tag">位</span>
+          <span id="hudRankText">Samurai Lv. 1</span>
         </div>
       </div>
 
-      <!-- HUD NAVIGATION BUTTONS -->
-      <div class="hud-actions">
-        <button class="hud-btn" id="soundscapeBtn" title="Toggle Nature Audio">
-          <span class="btn-icon">🔊</span>
-          <span id="soundscapeLabel">Audio: Off</span>
+      <!-- HUD NAVIGATION BUTTONS (RECTANGULAR, SHARP) -->
+      <nav class="hud-nav-cluster">
+        <button class="sharp-btn" id="soundscapeBtn" title="Toggle Guiding Wind & Flute Soundscape">
+          <span class="btn-kanji">風</span>
+          <span id="soundscapeText">Wind: Off</span>
         </button>
-        <button class="hud-btn" id="openMapBtn" title="World Map & Travel">
-          <span class="btn-icon">🗺️</span>
-          <span>地図 (Map)</span>
+        <button class="sharp-btn" id="openMapBtn" title="Open Island Travel Map">
+          <span class="btn-kanji">図</span>
+          <span>Map</span>
         </button>
-        <button class="hud-btn" id="openInventoryBtn" title="View Inventory">
-          <span class="btn-icon">🎒</span>
-          <span>袋 (Items)</span>
+        <button class="sharp-btn" id="openInventoryBtn" title="View Gear & Katana">
+          <span class="btn-kanji">具</span>
+          <span>Gear</span>
         </button>
-        <button class="hud-btn" id="openQuestsBtn" title="Current Missions">
-          <span class="btn-icon">📜</span>
-          <span>巻物 (Quests)</span>
+        <button class="sharp-btn" id="openTalesBtn" title="Current Mythic Tales">
+          <span class="btn-kanji">伝</span>
+          <span>Tales</span>
         </button>
-        <button class="hud-btn" id="openCouncilBtn" title="View Multi-Agent Council">
-          <span class="btn-icon">⛩️</span>
-          <span>諸神 (Agents)</span>
+        <button class="sharp-btn" id="openCouncilBtn" title="Multi-Agent AI Council">
+          <span class="btn-kanji">神</span>
+          <span>Council</span>
         </button>
-      </div>
+      </nav>
     </header>
 
-    <!-- MAIN CHRONICLE CANVAS -->
-    <main class="chronicle-container">
-      <div class="chronicle-scroll" id="chronicleScroll">
-        <!-- Story events and interactions stream here -->
+    <!-- CINEMATIC CHRONICLE CANVAS -->
+    <main class="chronicle-stage">
+      <div class="chronicle-viewport" id="chronicleViewport">
+        <!-- Story moments and dialogue cards render here -->
       </div>
 
-      <!-- CONTEXTUAL ACTION PILLS -->
-      <div class="quick-actions-bar" id="quickActionsBar">
-        <!-- Populated dynamically based on location & story state -->
+      <!-- RECTANGULAR QUICK ACTIONS -->
+      <div class="action-tactics-bar" id="tacticsBar">
+        <!-- Injected dynamically based on location -->
       </div>
 
-      <!-- PLAYER PROMPT INPUT -->
-      <footer class="player-input-dock">
-        <div class="input-panel">
-          <span class="input-kanji-marker">行</span>
-          <textarea id="playerInput" rows="1" placeholder="What will you do? (e.g., 'Examine the stove', 'Climb down to meadow', 'Speak with Aoi')..." autofocus></textarea>
-          <button id="actionSendBtn" class="action-submit-btn" title="Act">
-            <span class="send-arrow">➔</span>
+      <!-- INPUT DOCK (INK WASH AESTHETIC) -->
+      <footer class="action-dock">
+        <div class="dock-frame">
+          <span class="dock-hanko">志</span>
+          <textarea id="playerActionInput" rows="1" placeholder="Declare your intent (e.g. 'Draw katana with calm breath', 'Follow the guiding wind', 'Play shakuhachi flute')..." autofocus></textarea>
+          <button id="sendActionBtn" class="hanko-submit-btn" title="Execute Action">
+            <span>斬</span>
           </button>
         </div>
-        <div class="input-rules-notice">
-          The Council of AIs strictly enforces spatial proximity, inventory physics, and anti-cheat rules.
+        <div class="dock-caption">
+          The Council of Spirits enforces spatial proximity, honor, and physical realism across Tsushima.
         </div>
       </footer>
     </main>
   </div>
 
-  <!-- MODAL: WORLD MAP & FAST TRAVEL -->
-  <div class="modal-overlay" id="mapModal">
-    <div class="modal-card">
-      <div class="modal-card-header">
-        <div class="modal-title-row">
-          <span class="kanji-seal">地図</span>
-          <h3>The Forest Realm &bull; Travel Chart</h3>
+  <!-- MODAL: MAP & PROXIMITY (THE CARTOGRAPHER) -->
+  <div class="tsushima-modal" id="mapModal">
+    <div class="modal-sumi-box">
+      <div class="modal-top">
+        <div class="modal-stamp-row">
+          <span class="modal-kanji-stamp">地勢図</span>
+          <h3>Island of Tsushima &bull; Travel Routes</h3>
         </div>
-        <button class="modal-close-btn" id="closeMapModal">&times;</button>
+        <button class="modal-exit-btn" id="closeMapModal">&times;</button>
       </div>
-      <div class="modal-card-body">
-        <p class="modal-subtext">
-          Distance is absolute. You cannot interact with characters residing in distant lands without journeying across the trail.
+      <div class="modal-content">
+        <p class="modal-lore-text">
+          Distance across the island is absolute. You cannot commune or draw blade with entities residing in distant provinces without riding through the wilderness.
         </p>
-        <div class="map-grid" id="mapGrid">
-          <!-- Rendered dynamically -->
+        <div class="locations-grid" id="locationsGrid">
+          <!-- Populated dynamically -->
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: INVENTORY & BONDS -->
-  <div class="modal-overlay" id="inventoryModal">
-    <div class="modal-card">
-      <div class="modal-card-header">
-        <div class="modal-title-row">
-          <span class="kanji-seal">袋</span>
-          <h3>Traveler's Pouch &amp; Character Bonds</h3>
+  <!-- MODAL: GEAR & COMPANION BONDS -->
+  <div class="tsushima-modal" id="inventoryModal">
+    <div class="modal-sumi-box">
+      <div class="modal-top">
+        <div class="modal-stamp-row">
+          <span class="modal-kanji-stamp">武具</span>
+          <h3>Samurai Armory &amp; Bloodline Bonds</h3>
         </div>
         <button class="modal-close-btn" id="closeInventoryModal">&times;</button>
       </div>
-      <div class="modal-card-body">
-        <h4>Inventory Items (道具)</h4>
-        <div class="inventory-grid" id="inventoryGrid">
+      <div class="modal-content">
+        <h4 class="section-title">Equipment &amp; Keepsakes (所持品)</h4>
+        <div class="gear-inventory-grid" id="gearGrid">
           <!-- Items populated here -->
         </div>
 
-        <h4 style="margin-top: 24px;">Emotional Bonds &amp; Affection (絆)</h4>
-        <div class="bonds-list" id="bondsList">
-          <!-- Bonds meters populated here -->
+        <h4 class="section-title" style="margin-top: 24px;">Allies &amp; Emotional Bonds (絆)</h4>
+        <div class="bonds-cluster" id="bondsCluster">
+          <!-- Companion bonds populated here -->
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: QUESTS & CHRONICLE -->
-  <div class="modal-overlay" id="questsModal">
-    <div class="modal-card">
-      <div class="modal-card-header">
-        <div class="modal-title-row">
-          <span class="kanji-seal">巻物</span>
-          <h3>Active Quests &amp; Destiny</h3>
+  <!-- MODAL: TALES & QUESTS -->
+  <div class="tsushima-modal" id="talesModal">
+    <div class="modal-sumi-box">
+      <div class="modal-top">
+        <div class="modal-stamp-row">
+          <span class="modal-kanji-stamp">武勇伝</span>
+          <h3>Tales of Tsushima &bull; Active Quests</h3>
         </div>
-        <button class="modal-close-btn" id="closeQuestsModal">&times;</button>
+        <button class="modal-close-btn" id="closeTalesModal">&times;</button>
       </div>
-      <div class="modal-card-body">
-        <div class="quests-container" id="questsContainer">
-          <!-- Quests populated here -->
+      <div class="modal-content">
+        <div class="tales-list" id="talesList">
+          <!-- Tales populated here -->
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: MULTI-AGENT COUNCIL INSPECTOR -->
-  <div class="modal-overlay" id="councilModal">
-    <div class="modal-card">
-      <div class="modal-card-header">
-        <div class="modal-title-row">
-          <span class="kanji-seal">諸神</span>
-          <h3>Multi-Agent Orchestration Council</h3>
+  <!-- MODAL: MULTI-AGENT COUNCIL -->
+  <div class="tsushima-modal" id="councilModal">
+    <div class="modal-sumi-box">
+      <div class="modal-top">
+        <div class="modal-stamp-row">
+          <span class="modal-kanji-stamp">諸神評議</span>
+          <h3>The Six Spirits Council &bull; Multi-Agent Engine</h3>
         </div>
         <button class="modal-close-btn" id="closeCouncilModal">&times;</button>
       </div>
-      <div class="modal-card-body">
-        <p class="modal-subtext">
-          Six specialized AI agents collaborate on every turn to simulate reality, track location, prevent cheating, and shape story destiny:
+      <div class="modal-content">
+        <p class="modal-lore-text">
+          Six specialized AI spirits process your actions in harmony, upholding combat honor, spatial geography, and emotional destiny:
         </p>
-        <div class="council-grid">
-          <div class="agent-box">
-            <span class="agent-title">🧭 The Cartographer</span>
-            <p>Enforces spatial boundaries. Prohibits speaking to NPCs from remote zones.</p>
-            <span class="agent-status" id="agentCartographerStatus">Active: Proximity Locked</span>
+        <div class="spirits-grid">
+          <div class="spirit-card">
+            <span class="spirit-name">🧭 The Wind Cartographer</span>
+            <p>Enforces physical travel. You cannot speak to warriors miles away.</p>
+            <span class="spirit-indicator">Active &bull; Boundary Locked</span>
           </div>
-          <div class="agent-box">
-            <span class="agent-title">⚖️ The Arbiter (Anti-Cheat)</span>
-            <p>Tracks Level, Inventory, and HP. Blocks god-moding or impossible physics.</p>
-            <span class="agent-status" id="agentArbiterStatus">Active: Rules Enforced</span>
+          <div class="spirit-card">
+            <span class="spirit-name">⚔️ The Bushido Arbiter</span>
+            <p>Rules, stances, health &amp; anti-cheat. Nullifies impossible modern conjurations.</p>
+            <span class="spirit-indicator">Active &bull; Honor Upheld</span>
           </div>
-          <div class="agent-box">
-            <span class="agent-title">🌪️ The Trouble &amp; Rival Agent</span>
-            <p>Injects complications, weather hazards, and Rival Ren's interventions.</p>
-            <span class="agent-status" id="agentTroubleStatus">Active: Monitoring Chaos</span>
+          <div class="spirit-card">
+            <span class="spirit-name">🔥 The Mongol / Rival Agent</span>
+            <p>Summons ambushes, enemy ronin duels, and sudden weather shifts.</p>
+            <span class="spirit-indicator">Active &bull; Shadows Watching</span>
           </div>
-          <div class="agent-box">
-            <span class="agent-title">🌸 The Bond &amp; Companion Agent</span>
-            <p>Deepens emotional warmth, romantic nuance, and companion Aoi's reactions.</p>
-            <span class="agent-status" id="agentBondStatus">Active: Affection Tracking</span>
+          <div class="spirit-card">
+            <span class="spirit-name">🌸 The Bond &amp; Heart Foil</span>
+            <p>Weaves emotional nuance, unspoken longing, and loyalty with your companion.</p>
+            <span class="spirit-indicator">Active &bull; Devotion Tracked</span>
           </div>
-          <div class="agent-box">
-            <span class="agent-title">📜 The Chronicler</span>
-            <p>Dispenses missions, guides plot arcs, and validates quest objectives.</p>
-            <span class="agent-status" id="agentChroniclerStatus">Active: Destiny Weaving</span>
+          <div class="spirit-card">
+            <span class="spirit-name">📜 The Tale Chronicler</span>
+            <p>Tracks mythic quests, haiku composition, and legendary rank advancement.</p>
+            <span class="spirit-indicator">Active &bull; Destiny Inscribed</span>
           </div>
-          <div class="agent-box">
-            <span class="agent-title">🍃 The Nature Simulator</span>
-            <p>Shifts weather, day/night cycles, and dynamically morphs Ghibli video streams.</p>
-            <span class="agent-status" id="agentNatureStatus">Active: Ambience Synchronized</span>
+          <div class="spirit-card">
+            <span class="spirit-name">🍁 The Guiding Wind</span>
+            <p>Directs falling maple leaves, ambient atmosphere, and nature's whispers.</p>
+            <span class="spirit-indicator">Active &bull; Wind Blowing North</span>
           </div>
         </div>
 
-        <h4 style="margin-top: 20px;">AI Provider Settings</h4>
-        <div class="ai-config-row">
-          <input type="password" id="agentApiKey" class="minimal-input" placeholder="Optional: Enter Hugging Face (hf_...) or OpenAI Key for external LLM">
-          <button class="hud-btn" id="saveAgentKeyBtn">Save</button>
+        <h4 class="section-title" style="margin-top: 20px;">AI Provider Configuration</h4>
+        <div class="ai-input-row">
+          <input type="password" id="agentApiKey" class="sharp-text-input" placeholder="Optional: Enter Hugging Face (hf_...) or OpenAI Key for real LLM calling">
+          <button class="sharp-btn" id="saveAgentKeyBtn">Save</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- YouTube IFrame API -->
-  <script src="https://www.youtube.com/iframe_api"></script>
-  <script src="./app.js?v=20261212_03"></script>
+  <script src="./app.js?v=20261212_04"></script>
 </body>
 </html>
