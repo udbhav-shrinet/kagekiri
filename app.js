@@ -321,12 +321,25 @@ function generateLocalPersonaReply(char, message) {
   const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
-  // 1. Time / Date queries
-  if (lowerMsg.includes('date') || lowerMsg.includes('day') || lowerMsg.includes('year') || lowerMsg.includes('time') || lowerMsg.includes('today')) {
+  // 1. Time / Clock queries
+  if (lowerMsg === 'time' || lowerMsg === 'time?' || lowerMsg.includes('what time') || lowerMsg.includes('whats the time') || lowerMsg.includes('time is it')) {
+    if (char.char_id === 'einstein') {
+      return `*pulls a gold pocket watch from his waistcoat, smiles, and taps the glass* The hands on this watch read ${timeStr}. But remember: there is no single 'master clock' ticking away in the heavens! Time is interwoven with space into a single fabric—spacetime. The faster you move relative to me, the slower your clock ticks relative to mine! To ask 'what is time' is to ask how observer and cosmos converse.`;
+    } else if (char.char_id === 'marie_curie') {
+      return `*glances at the pendulum clock ticking against the brick wall of our Paris laboratory* It is ${timeStr}. In radioactivity research, time is measured in half-lives—radium requires 1,600 years for half its atoms to decay, steadily emitting energy without diminishing heat. How do you measure time in your studies?`;
+    } else if (char.char_id === 'socrates') {
+      return `*pauses thoughtfully in the colonnade* A simple question with a deep mystery. You ask what hour it is—the dial marks ${timeStr}. Yet what is an hour but a shadow cast upon a sundial? Let us ask rather: how much of our finite time do we devote to cultivating the soul?`;
+    } else {
+      return `*smiles warmly* The current hour is ${timeStr}. Every moment is a precious interval to learn, observe, and live with clarity.`;
+    }
+  }
+
+  // 2. Calendar / Date queries
+  if (lowerMsg.includes('date') || lowerMsg.includes('day') || lowerMsg.includes('year') || lowerMsg.includes('today')) {
     if (char.char_id === 'marie_curie') {
       return `*glances at the wall calendar in the Sorbonne laboratory* Today in your era is ${dateStr}, and the hour is approximately ${timeStr}. In my own lifetime, our days were marked not by the calendar, but by the slow crystallization of radium chloride from tons of pitchblende. What experiment or discovery occupies your time today?`;
     } else if (char.char_id === 'einstein') {
-      return `*pulls a pocket watch from his waistcoat with a gentle smile* By your calendar, today is ${dateStr} (${timeStr}). But remember, mein Freund: time is relative! For a physicist, the distinction between past, present, and future is only a stubbornly persistent illusion. How does your time flow today?`;
+      return `*scratches behind his ear with a piece of chalk* By your terrestrial calendar, today is ${dateStr} (${timeStr}). But remember, mein Freund: time is relative! For a physicist, the distinction between past, present, and future is only a stubbornly persistent illusion. How does your time flow today?`;
     } else if (char.char_id === 'socrates') {
       return `*pauses thoughtfully in the shade of the stoa* You ask what day it is today—by your calendar, it is ${dateStr}. But tell me: whether we call it today, tomorrow, or twenty-four centuries past, does the passage of hours alter our duty to seek truth and examine our lives?`;
     } else if (char.char_id === 'marcus_aurelius') {
