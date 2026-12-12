@@ -21,6 +21,7 @@ from .characters import (
 )
 from .ai_provider import AIProvider
 from .har_analyzer import CAIHarAnalyzer
+from .cai_live_client import CAILiveClient
 
 __all__ = [
     "CharacterCard",
@@ -38,5 +39,6 @@ __all__ = [
     "list_characters",
     "get_categories",
     "AIProvider",
-    "CAIHarAnalyzer"
+    "CAIHarAnalyzer",
+    "CAILiveClient"
 ]
