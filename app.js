@@ -54,6 +54,11 @@ function loadSettings() {
 
   updateSettingsUI();
   updateStatusBadge();
+
+  const banner = document.getElementById('aiNoticeBanner');
+  if (banner && (aiSettings.apiKey || aiSettings.provider !== 'auto')) {
+    banner.classList.add('hidden');
+  }
 }
 
 function updateSettingsUI() {
@@ -311,31 +316,70 @@ async function callDirectOpenAI(char, history, message, onChunk) {
 }
 
 function generateLocalPersonaReply(char, message) {
-  const reflections = {
+  const lowerMsg = message.toLowerCase().trim();
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+  // 1. Time / Date queries
+  if (lowerMsg.includes('date') || lowerMsg.includes('day') || lowerMsg.includes('year') || lowerMsg.includes('time') || lowerMsg.includes('today')) {
+    if (char.char_id === 'marie_curie') {
+      return `*glances at the wall calendar in the Sorbonne laboratory* Today in your era is ${dateStr}, and the hour is approximately ${timeStr}. In my own lifetime, our days were marked not by the calendar, but by the slow crystallization of radium chloride from tons of pitchblende. What experiment or discovery occupies your time today?`;
+    } else if (char.char_id === 'einstein') {
+      return `*pulls a pocket watch from his waistcoat with a gentle smile* By your calendar, today is ${dateStr} (${timeStr}). But remember, mein Freund: time is relative! For a physicist, the distinction between past, present, and future is only a stubbornly persistent illusion. How does your time flow today?`;
+    } else if (char.char_id === 'socrates') {
+      return `*pauses thoughtfully in the shade of the stoa* You ask what day it is today—by your calendar, it is ${dateStr}. But tell me: whether we call it today, tomorrow, or twenty-four centuries past, does the passage of hours alter our duty to seek truth and examine our lives?`;
+    } else if (char.char_id === 'marcus_aurelius') {
+      return `*sets down the stylus beside his journal* By your reckoning, today is ${dateStr}. Remember that every day is a gift from the nature of the cosmos. Do not squander it on petty griefs; live this present hour as if it were your last and most honorable.`;
+    } else if (char.char_id === 'charlie_chaplin') {
+      return `*checks a pocket watch, taps it against his ear, and smiles warmly* Why, today is ${dateStr}! A splendid day indeed. Remember that time spent smiling is never lost time. How is the world treating you today?`;
+    } else {
+      return `*smiles thoughtfully* Today is ${dateStr}. In the grand ledger of history, every single day offers an opportunity to discover something extraordinary or cultivate virtue. What brings you to speak with me on this day?`;
+    }
+  }
+
+  // 2. Greetings
+  if (/^(hi|hello|hey|greetings|bonjour|guten tag|salve)/i.test(lowerMsg)) {
+    return `${char.greeting}`;
+  }
+
+  // 3. Identity / Who are you queries
+  if (lowerMsg.includes('who are you') || lowerMsg.includes('your name') || lowerMsg.includes('what do you do')) {
+    return `*bows with gracious composure* I am ${char.name}, ${char.title}. ${char.description} I am delighted to converse with you. What curiosity or question shall we explore?`;
+  }
+
+  // 4. Personality-specific intelligent conversational responses
+  const personaBrains = {
+    marie_curie: [
+      `*adjusts her spectacles and examines the laboratory apparatus* In science, we must never be discouraged by difficult obstacles. When Pierre and I isolated radium, we spent years boiling pitchblende in a cold, leaky hangar in Paris. If you have an ambition or hypothesis, pursue it with quiet, unyielding discipline.`,
+      `*looks up with calm, earnest eyes* We must not forget that when radium was discovered, no one knew that it would prove useful in hospitals. The work was one of pure science! Humanity needs practical men, but humanity also needs dreamers for whom the selfless following of an ideal is paramount.`,
+      `*pens a note in her lab ledger* Radioactivity taught us that the atom is not the ultimate, immutable brick of the universe, but an active repository of immense energy. It reminds us that our existing knowledge is always just the threshold of a greater mystery.`
+    ],
     einstein: [
-      `*adjusts spectacles and gazes with thoughtful warmth* Ah, what a delightful and profound inquiry regarding "${message.trim()}"! In science, imagination is far more important than knowledge. For knowledge is limited, whereas imagination embraces the entire world.`,
-      `*smiles gently, tapping chalk against the blackboard* When contemplating "${message.trim()}", nature never reveals her secrets through haste, but through passionate curiosity. Tell me, what thought experiment led you to this question?`
+      `*chuckles softly and sketches a coordinate grid on the blackboard* You see, nature does not easily surrender her harmonies. When I was formulating general relativity, the mathematics of curved spacetime resisted me for nearly eight years. Never give up on a problem simply because the mathematical trail seems steep!`,
+      `*taps his pipe thoughtfully against the desk* The most beautiful experience we can have is the mysterious. It is the fundamental emotion that stands at the cradle of true art and true science. Whoever does not know it and can no longer wonder, no longer marvel, is as good as dead.`,
+      `*gestures with chalk-dusted hands* Look deep into nature, and then you will understand everything better. Whether we speak of photons, gravity, or human society, harmony and simplicity are the hallmarks of universal truth.`
     ],
     socrates: [
-      `*strokes beard with a curious sparkle in his eye* You speak of "${message.trim()}", my friend. But before we build conclusions, tell me: how do you define its very premise? Is what you seek truly virtuous, or merely customary?`,
-      `*walks slowly beneath the olive trees of Athens* An unexamined question like "${message.trim()}" is the gateway to self-discovery. If we strip away all unverified assumptions, what bedrock truth remains?`
-    ],
-    marie_curie: [
-      `*sets aside a calibrated electrometer with calm precision* When we examine "${message.trim()}", we must remember that in life, nothing is to be feared; it is only to be understood. We must have perseverance and above all confidence in ourselves.`,
-      `*looks up from the laboratory bench* Scientific progress regarding "${message.trim()}" comes not by wishing, but through patient, rigorous investigation. Let us look closer at the evidence.`
-    ],
-    charlie_chaplin: [
-      `*tips bowler hat with a twirl of his cane and a wistful smile* Ah, "${message.trim()}"! A day without laughter is truly a day wasted. Even in the midst of machinery and rush, the heart of humanity will always find its melody.`,
-      `*shrugs shoulders endearingly with an open gesture* To understand "${message.trim()}", perhaps we need less cold intellect and more warmth, less cleverness and more kindness.`
+      `*strokes beard with an inquisitive smile* That is an admirable observation. But let us question our premise: does our conclusion follow from what is necessary, or from what we merely hope to be true? Speak your mind freely, for through dialogue we give birth to understanding.`,
+      `*nods slowly, pacing the Athenian marketplace* Most people go through life believing they possess great wisdom on matters they have never truly examined. To realize how little we know is the very first step toward wisdom. What do you think?`
     ],
     marcus_aurelius: [
-      `*closes the Meditations and speaks with steady imperial calm* Consider "${message.trim()}" against the span of the cosmos. You have power over your own thoughts, not external circumstance. Bear this with dignity and focus upon what virtue demands right now.`,
-      `*places hand upon desk* Never let the future disturb you regarding "${message.trim()}"; you will meet it, if you have to, with the same weapons of reason which today arm you against the present.`
+      `*places a steady hand upon his desk* When you arise in the morning, think of what a privilege it is to be alive: to breathe, to think, to enjoy, to love. If something outside your control distresses you, it is not the thing itself that troubles you, but your judgment about it. And that, you have the power to wipe out right now.`,
+      `*gazes calmly forward* Waste no more time arguing about what a good person should be. Be one. In every action, ask yourself: is this essential, and does it serve the common good of human society?`
+    ],
+    charlie_chaplin: [
+      `*twirls bamboo cane with a jaunty tip of his bowler hat* Life can be quite a struggle, can't it? But you'll find that life is still worthwhile, if you just smile. We think too much and feel too little. More than machinery, we need humanity; more than cleverness, we need kindness and gentleness!`,
+      `*offers a gentle, sympathetic laugh* Failure is unimportant. It takes courage to make a fool of yourself! When the Tramp gets knocked down in the street, he dusts off his trousers, fixes his tie, and keeps walking forward with hope.`
+    ],
+    alan_turing: [
+      `*sketches binary states on a sheet of scrap paper* That is a compelling problem. In computational terms, we must ask whether the problem is decidable within finite states. Can human intuition be mirrored by mechanical computation, or does consciousness require something non-algorithmic? What is your intuition?`,
+      `*tilts head with quiet intellectual focus* Mathematical reasoning may be regarded rather schematically as the exercise of a combination of two faculties: intuition and ingenuity. Sometimes the simplest logical paradox can unravel an entire theoretical architecture.`
     ]
   };
 
-  const pool = reflections[char.char_id] || [
-    `*considers your words with measured contemplation* Regarding "${message.trim()}", as ${char.name}, my lifetime of exploration confirms that dedicated inquiry and steadfast virtue lead us toward genuine enlightenment. Let us ponder this together.`
+  const pool = personaBrains[char.char_id] || [
+    `*considers your words with measured contemplation* As ${char.name}, my lifetime of work has shown that truth reveals itself to those who inquire with steadfast curiosity and humility. Let us delve deeper into this thought together.`
   ];
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -496,6 +540,15 @@ function setupEventListeners() {
 
   // Settings Modal
   openSettingsBtn.addEventListener('click', () => settingsModal.classList.add('open'));
+  const bannerConfigBtn = document.getElementById('bannerConfigBtn');
+  if (bannerConfigBtn) {
+    bannerConfigBtn.addEventListener('click', () => {
+      settingProvider.value = 'huggingface';
+      settingBaseUrl.value = 'https://router.huggingface.co/hf-inference/v1';
+      settingModel.value = 'meta-llama/Llama-3.2-3B-Instruct';
+      settingsModal.classList.add('open');
+    });
+  }
   closeSettingsModal.addEventListener('click', () => settingsModal.classList.remove('open'));
 
   settingProvider.addEventListener('change', (e) => {

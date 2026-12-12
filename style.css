@@ -717,6 +717,35 @@ body {
   margin-bottom: 16px;
 }
 
+.ai-banner {
+  padding: 6px 16px;
+  background-color: rgba(168, 85, 247, 0.08);
+  border-top: 1px solid rgba(168, 85, 247, 0.2);
+  border-bottom: 1px solid rgba(168, 85, 247, 0.2);
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.ai-banner.hidden {
+  display: none;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--accent-purple);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.link-btn:hover {
+  color: var(--accent-purple-hover);
+}
+
 .form-group {
   margin-bottom: 14px;
 }
