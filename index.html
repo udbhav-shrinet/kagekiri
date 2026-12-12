@@ -3,184 +3,233 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ChatAnyone — Character.AI Historical Figures Replica</title>
-  <link rel="stylesheet" href="./style.css?v=20261212_02">
+  <title>木霊 「KODAMA」 — A Ghibli Multi-Agent Adventure</title>
+  <link rel="stylesheet" href="./style.css?v=20261212_03">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div class="app-layout">
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
-      <div class="sidebar-header">
-        <div class="brand">
-          <div class="brand-logo">CA</div>
-          <div class="brand-info">
-            <span class="brand-title">ChatAnyone</span>
-            <span class="brand-badge">c.ai Replica &bull; SFW History</span>
-          </div>
+  <!-- BACKGROUND VIDEO AMBIENCE -->
+  <div class="video-background-container">
+    <div id="ytPlayer"></div>
+    <div class="video-overlay-vignette"></div>
+  </div>
+
+  <div class="game-layout">
+    <!-- TOP JAPANESE MINIMAL HUD -->
+    <header class="game-hud">
+      <div class="hud-brand">
+        <span class="kanji-seal">木霊</span>
+        <div class="brand-text">
+          <h1 class="game-title">KODAMA</h1>
+          <span class="game-subtitle">The Wanderer's Tale &bull; Ghibli Chronicle</span>
         </div>
       </div>
 
-      <div class="sidebar-search">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="text" id="searchInput" placeholder="Search historical figures..." autocomplete="off">
-      </div>
-
-      <div class="category-scroll">
-        <button class="cat-pill active" data-category="all">All</button>
-        <button class="cat-pill" data-category="Scientists">Scientists</button>
-        <button class="cat-pill" data-category="Philosophers">Philosophers</button>
-        <button class="cat-pill" data-category="Actors & Cinema">Actors & Cinema</button>
-        <button class="cat-pill" data-category="Artists">Artists</button>
-      </div>
-
-      <div class="character-list" id="characterList">
-        <!-- Rendered dynamically via JavaScript -->
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="engine-status" id="engineStatus">
-          <span class="status-dot"></span>
-          <span class="status-text" id="engineStatusText">AI: Ready</span>
-        </div>
-        <div class="footer-buttons">
-          <button class="footer-btn" id="openSettingsBtn" title="Configure AI API Endpoint & Keys">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            AI Config
-          </button>
-          <button class="footer-btn" id="openSpecModalBtn" title="View Protocol Specification">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-            RE Protocol
-          </button>
-        </div>
-      </div>
-    </aside>
-
-    <!-- MAIN CHAT CANVAS -->
-    <main class="chat-container">
-      <!-- HEADER -->
-      <header class="chat-header">
-        <div class="active-character-info" id="headerCharInfo">
-          <img src="" alt="" class="header-avatar" id="headerAvatar">
-          <div class="header-details">
-            <div class="header-name-row">
-              <h2 id="headerName">Select a Character</h2>
-              <span class="verified-icon" title="Verified Historical Persona">✓</span>
-            </div>
-            <p id="headerTitle" class="header-subtitle">Historical Persona</p>
-          </div>
+      <!-- STATUS BAR & STATS -->
+      <div class="hud-stats">
+        <div class="hud-pill" id="locationPill" title="Current Location">
+          <span class="pill-kanji">地</span>
+          <span id="hudLocationName">Secret Treehouse</span>
         </div>
 
-        <div class="chat-actions">
-          <button class="btn-action" id="ttsToggleBtn" title="Toggle Text-to-Speech voice">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
-            <span id="ttsLabel">Voice: Off</span>
-          </button>
-          <button class="btn-action" id="clearChatBtn" title="Clear conversation history">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-            Clear
-          </button>
+        <div class="hud-pill" id="timeWeatherPill" title="Time & Atmosphere">
+          <span class="pill-kanji">気</span>
+          <span id="hudWeather">🌧️ Rainstorm &bull; Twilight</span>
         </div>
-      </header>
 
-      <!-- MESSAGES VIEWPORT -->
-      <section class="messages-viewport" id="messagesViewport">
-        <!-- Rendered conversation & greeting hero -->
-      </section>
+        <div class="hud-pill stat-hp" title="Health Points">
+          <span class="pill-kanji">命</span>
+          <div class="meter-bar"><div class="meter-fill hp-fill" id="hudHpFill" style="width: 100%;"></div></div>
+          <span id="hudHpText">100/100</span>
+        </div>
 
-      <!-- AI NOTICE BANNER -->
-      <div class="ai-banner" id="aiNoticeBanner">
-        <span>⚡ <strong>Tip:</strong> Using built-in persona engine. Want real neural models (Llama-3, Qwen, Curie)? <button id="bannerConfigBtn" class="link-btn">Connect Free Hugging Face Token</button></span>
+        <div class="hud-pill stat-energy" title="Stamina & Spirit Energy">
+          <span class="pill-kanji">気</span>
+          <div class="meter-bar"><div class="meter-fill energy-fill" id="hudEnergyFill" style="width: 80%;"></div></div>
+          <span id="hudEnergyText">80/100</span>
+        </div>
+
+        <div class="hud-pill stat-level" title="Level & Experience">
+          <span class="pill-kanji">段</span>
+          <span id="hudLevelText">Lv. 1</span>
+        </div>
       </div>
 
-      <!-- INPUT BAR -->
-      <footer class="chat-input-area">
-        <div class="input-wrapper">
-          <textarea id="messageInput" rows="1" placeholder="Type a message to start conversation..." autofocus></textarea>
-          <button id="sendBtn" class="send-btn" title="Send message">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
+      <!-- HUD NAVIGATION BUTTONS -->
+      <div class="hud-actions">
+        <button class="hud-btn" id="soundscapeBtn" title="Toggle Nature Audio">
+          <span class="btn-icon">🔊</span>
+          <span id="soundscapeLabel">Audio: Off</span>
+        </button>
+        <button class="hud-btn" id="openMapBtn" title="World Map & Travel">
+          <span class="btn-icon">🗺️</span>
+          <span>地図 (Map)</span>
+        </button>
+        <button class="hud-btn" id="openInventoryBtn" title="View Inventory">
+          <span class="btn-icon">🎒</span>
+          <span>袋 (Items)</span>
+        </button>
+        <button class="hud-btn" id="openQuestsBtn" title="Current Missions">
+          <span class="btn-icon">📜</span>
+          <span>巻物 (Quests)</span>
+        </button>
+        <button class="hud-btn" id="openCouncilBtn" title="View Multi-Agent Council">
+          <span class="btn-icon">⛩️</span>
+          <span>諸神 (Agents)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CHRONICLE CANVAS -->
+    <main class="chronicle-container">
+      <div class="chronicle-scroll" id="chronicleScroll">
+        <!-- Story events and interactions stream here -->
+      </div>
+
+      <!-- CONTEXTUAL ACTION PILLS -->
+      <div class="quick-actions-bar" id="quickActionsBar">
+        <!-- Populated dynamically based on location & story state -->
+      </div>
+
+      <!-- PLAYER PROMPT INPUT -->
+      <footer class="player-input-dock">
+        <div class="input-panel">
+          <span class="input-kanji-marker">行</span>
+          <textarea id="playerInput" rows="1" placeholder="What will you do? (e.g., 'Examine the stove', 'Climb down to meadow', 'Speak with Aoi')..." autofocus></textarea>
+          <button id="actionSendBtn" class="action-submit-btn" title="Act">
+            <span class="send-arrow">➔</span>
           </button>
         </div>
-        <div class="input-footnote">
-          ChatAnyone &bull; Character.AI replica. All figures are historic, SFW educational simulations.
+        <div class="input-rules-notice">
+          The Council of AIs strictly enforces spatial proximity, inventory physics, and anti-cheat rules.
         </div>
       </footer>
     </main>
   </div>
 
-  <!-- MODAL: AI CALLING CONFIGURATION -->
-  <div class="modal-overlay" id="settingsModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>AI Engine Configuration</h3>
-        <button class="modal-close" id="closeSettingsModal">&times;</button>
+  <!-- MODAL: WORLD MAP & FAST TRAVEL -->
+  <div class="modal-overlay" id="mapModal">
+    <div class="modal-card">
+      <div class="modal-card-header">
+        <div class="modal-title-row">
+          <span class="kanji-seal">地図</span>
+          <h3>The Forest Realm &bull; Travel Chart</h3>
+        </div>
+        <button class="modal-close-btn" id="closeMapModal">&times;</button>
       </div>
-      <div class="modal-body">
-        <p class="modal-desc">
-          Configure how ChatAnyone calls AI models. Works with OmniRoute, OpenAI, OpenRouter, Groq, Ollama, or the built-in Persona Intelligence Engine.
+      <div class="modal-card-body">
+        <p class="modal-subtext">
+          Distance is absolute. You cannot interact with characters residing in distant lands without journeying across the trail.
         </p>
-        <div class="form-group">
-          <label>AI Provider Mode</label>
-          <select id="settingProvider" class="form-select">
-            <option value="auto">Auto (Built-in Persona Engine + Key if provided)</option>
-            <option value="huggingface">Hugging Face (Free Open-Source Serverless API)</option>
-            <option value="omniroute">Local OmniRoute (http://localhost:20129/v1)</option>
-            <option value="openai">OpenAI API (api.openai.com/v1)</option>
-            <option value="openrouter">OpenRouter (openrouter.ai/api/v1)</option>
-            <option value="groq">Groq (api.groq.com/openai/v1)</option>
-            <option value="ollama">Local Ollama (http://localhost:11434/v1)</option>
-            <option value="custom">Custom OpenAI-Compatible Endpoint</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>API Endpoint Base URL</label>
-          <input type="text" id="settingBaseUrl" class="form-input" placeholder="e.g. https://router.huggingface.co/hf-inference/v1">
-        </div>
-        <div class="form-group">
-          <label>API Key / Token (stored in browser localStorage)</label>
-          <input type="password" id="settingApiKey" class="form-input" placeholder="hf_... or sk-... (Leave empty to use built-in engine)">
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">For Hugging Face: get a 100% free token at <a href="https://huggingface.co/settings/tokens" target="_blank" style="color: var(--accent-purple);">huggingface.co/settings/tokens</a></div>
-        </div>
-        <div class="form-group">
-          <label>Model ID</label>
-          <input type="text" id="settingModel" class="form-input" placeholder="e.g. meta-llama/Llama-3.2-3B-Instruct or auto/best-chat">
-        </div>
-        <div style="display: flex; gap: 10px; margin-top: 16px;">
-          <button class="btn-action active" id="saveSettingsBtn">Save Settings</button>
-          <button class="btn-action" id="resetSettingsBtn">Reset to Default</button>
+        <div class="map-grid" id="mapGrid">
+          <!-- Rendered dynamically -->
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: REVERSE-ENGINEERED PROTOCOL & SCHEMA -->
-  <div class="modal-overlay" id="specModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>Character.AI Neo v2 Protocol Specification</h3>
-        <button class="modal-close" id="closeSpecModal">&times;</button>
+  <!-- MODAL: INVENTORY & BONDS -->
+  <div class="modal-overlay" id="inventoryModal">
+    <div class="modal-card">
+      <div class="modal-card-header">
+        <div class="modal-title-row">
+          <span class="kanji-seal">袋</span>
+          <h3>Traveler's Pouch &amp; Character Bonds</h3>
+        </div>
+        <button class="modal-close-btn" id="closeInventoryModal">&times;</button>
       </div>
-      <div class="modal-body">
-        <p class="modal-desc">
-          Character.ai uses internal WebSocket (<code>wss://neo.character.ai/ws/</code>) and Neo v2 REST turn endpoints (<code>POST /turns/new</code>). Below is the active character's extracted definition formatted identically to Character.ai's schema:
-        </p>
-        <pre class="json-code" id="activeCharacterSpec">Loading specification...</pre>
-        <h4>cURL Endpoint Testing</h4>
-        <pre class="json-code" id="curlSnippet">curl -X POST http://localhost:8000/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"character_id": "einstein", "message": "Hello!"}'</pre>
+      <div class="modal-card-body">
+        <h4>Inventory Items (道具)</h4>
+        <div class="inventory-grid" id="inventoryGrid">
+          <!-- Items populated here -->
+        </div>
+
+        <h4 style="margin-top: 24px;">Emotional Bonds &amp; Affection (絆)</h4>
+        <div class="bonds-list" id="bondsList">
+          <!-- Bonds meters populated here -->
+        </div>
       </div>
     </div>
   </div>
 
-  <script src="./app.js?v=20261212_02"></script>
+  <!-- MODAL: QUESTS & CHRONICLE -->
+  <div class="modal-overlay" id="questsModal">
+    <div class="modal-card">
+      <div class="modal-card-header">
+        <div class="modal-title-row">
+          <span class="kanji-seal">巻物</span>
+          <h3>Active Quests &amp; Destiny</h3>
+        </div>
+        <button class="modal-close-btn" id="closeQuestsModal">&times;</button>
+      </div>
+      <div class="modal-card-body">
+        <div class="quests-container" id="questsContainer">
+          <!-- Quests populated here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MULTI-AGENT COUNCIL INSPECTOR -->
+  <div class="modal-overlay" id="councilModal">
+    <div class="modal-card">
+      <div class="modal-card-header">
+        <div class="modal-title-row">
+          <span class="kanji-seal">諸神</span>
+          <h3>Multi-Agent Orchestration Council</h3>
+        </div>
+        <button class="modal-close-btn" id="closeCouncilModal">&times;</button>
+      </div>
+      <div class="modal-card-body">
+        <p class="modal-subtext">
+          Six specialized AI agents collaborate on every turn to simulate reality, track location, prevent cheating, and shape story destiny:
+        </p>
+        <div class="council-grid">
+          <div class="agent-box">
+            <span class="agent-title">🧭 The Cartographer</span>
+            <p>Enforces spatial boundaries. Prohibits speaking to NPCs from remote zones.</p>
+            <span class="agent-status" id="agentCartographerStatus">Active: Proximity Locked</span>
+          </div>
+          <div class="agent-box">
+            <span class="agent-title">⚖️ The Arbiter (Anti-Cheat)</span>
+            <p>Tracks Level, Inventory, and HP. Blocks god-moding or impossible physics.</p>
+            <span class="agent-status" id="agentArbiterStatus">Active: Rules Enforced</span>
+          </div>
+          <div class="agent-box">
+            <span class="agent-title">🌪️ The Trouble &amp; Rival Agent</span>
+            <p>Injects complications, weather hazards, and Rival Ren's interventions.</p>
+            <span class="agent-status" id="agentTroubleStatus">Active: Monitoring Chaos</span>
+          </div>
+          <div class="agent-box">
+            <span class="agent-title">🌸 The Bond &amp; Companion Agent</span>
+            <p>Deepens emotional warmth, romantic nuance, and companion Aoi's reactions.</p>
+            <span class="agent-status" id="agentBondStatus">Active: Affection Tracking</span>
+          </div>
+          <div class="agent-box">
+            <span class="agent-title">📜 The Chronicler</span>
+            <p>Dispenses missions, guides plot arcs, and validates quest objectives.</p>
+            <span class="agent-status" id="agentChroniclerStatus">Active: Destiny Weaving</span>
+          </div>
+          <div class="agent-box">
+            <span class="agent-title">🍃 The Nature Simulator</span>
+            <p>Shifts weather, day/night cycles, and dynamically morphs Ghibli video streams.</p>
+            <span class="agent-status" id="agentNatureStatus">Active: Ambience Synchronized</span>
+          </div>
+        </div>
+
+        <h4 style="margin-top: 20px;">AI Provider Settings</h4>
+        <div class="ai-config-row">
+          <input type="password" id="agentApiKey" class="minimal-input" placeholder="Optional: Enter Hugging Face (hf_...) or OpenAI Key for external LLM">
+          <button class="hud-btn" id="saveAgentKeyBtn">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="./app.js?v=20261212_03"></script>
 </body>
 </html>

@@ -1,650 +1,634 @@
-// ChatAnyone — Character.AI Replica Client Application
+// 木霊 「KODAMA」 — Multi-Agent Ghibli Text RPG Engine
 
-let allCharacters = [];
-let activeCharacter = null;
-let conversationHistory = [];
-let ttsEnabled = false;
-let isGenerating = false;
-
-// Default AI settings
-const DEFAULT_SETTINGS = {
-  provider: 'auto',
-  baseUrl: 'http://localhost:20129/v1',
-  apiKey: '',
-  model: 'auto/best-chat'
+// --- GAME STATE ---
+const gameState = {
+  player: {
+    name: "Traveler",
+    level: 1,
+    exp: 0,
+    nextExp: 100,
+    hp: 100,
+    maxHp: 100,
+    energy: 80,
+    maxEnergy: 100,
+    location: "treehouse",
+    inventory: [
+      { id: "tea_leaves", name: "Rain-soaked Tea Leaves", icon: "🍃", qty: 3, desc: "Aromatic mountain leaves harvested after the dawn shower." },
+      { id: "matches", name: "Waxed Sulfur Matches", icon: "🔥", qty: 5, desc: "Waterproof matches from the old valley general store." },
+      { id: "cedar_flute", name: "Carved Cedar Flute", icon: "🎋", qty: 1, desc: "A simple instrument that mimics forest birdsong." }
+    ],
+    bonds: {
+      aoi: { name: "Aoi (Spirit Herbalist)", points: 25, title: "Gentle Companion", icon: "🌸" },
+      ren: { name: "Ren (Rival Swordsman)", points: 5, title: "Proud Wayfarer", icon: "⚔️" },
+      haku: { name: "Elder Haku (Hermit)", points: 10, title: "Cottage Sage", icon: "🍵" }
+    }
+  },
+  world: {
+    timeOfDay: "Twilight",
+    weather: "Rainstorm",
+    turn: 1
+  },
+  quests: [
+    { id: "hearth", title: "Kindle the Canopy Hearth", desc: "Light the small cast-iron stove in the treehouse to boil tea and keep warm.", status: "active", rewardExp: 50 },
+    { id: "meadow_bell", title: "The Lost Shrine Bell", desc: "Elder Haku mentioned a fallen bronze bell somewhere in the Sunlit Meadow.", status: "active", rewardExp: 80 }
+  ]
 };
 
-let aiSettings = { ...DEFAULT_SETTINGS };
+// --- SPATIAL WORLD MAP (THE CARTOGRAPHER) ---
+const LOCATIONS = {
+  treehouse: {
+    id: "treehouse",
+    name: "Secret Treehouse (樹上隠れ家)",
+    videoId: "6hwi72ttX1s",
+    weather: "🌧️ Rainstorm &bull; Twilight",
+    desc: "A cozy sanctuary built into the boughs of an ancient sacred oak. Rain taps peacefully on the shingle roof; an unlit iron stove sits beside a wicker hammock.",
+    connected: ["meadow"],
+    npcs: ["aoi"],
+    quickActions: [
+      "Light the iron stove with matches",
+      "Brew hot tea with Aoi",
+      "Climb down the wooden ladder to the Meadow",
+      "Listen to the rainstorm outside the window"
+    ]
+  },
+  meadow: {
+    id: "meadow",
+    name: "Sunlit Meadow (日だまりの野原)",
+    videoId: "qHiYRNMq11A",
+    weather: "🌤️ Gentle Breeze &bull; Sunbeams",
+    desc: "A wide, sloping expanse of tall clover and wild buttercups. A calico cat rests by an old wooden bicycle; birds sing quietly in the elderberry bushes.",
+    connected: ["treehouse", "cottage", "shrine"],
+    npcs: ["sho", "tanuki"],
+    quickActions: [
+      "Search the tall grass for wild herbs",
+      "Pet the resting calico cat",
+      "Take the path to Hearth Cottage",
+      "Walk toward the mountain Torii Shrine",
+      "Climb back up to the Treehouse"
+    ]
+  },
+  cottage: {
+    id: "cottage",
+    name: "Spirit Hearth Cottage (里の台所)",
+    videoId: "MVbeErLb-NQ",
+    weather: "🍳 Warm Hearth &bull; Afternoon",
+    desc: "A rustic stone cottage with a thatched roof. Racks of dried persimmons and garlic hang from the eaves; a pot of vegetable broth simmers on clay coals.",
+    connected: ["meadow"],
+    npcs: ["haku"],
+    quickActions: [
+      "Greet Elder Haku by the hearth",
+      "Offer to chop firewood in the garden",
+      "Ask Elder Haku about the ancient forest spirits",
+      "Return to the Meadow"
+    ]
+  },
+  shrine: {
+    id: "shrine",
+    name: "Twilight Torii Gate (黄昏の鳥居)",
+    videoId: "oylirMJXN08",
+    weather: "⛩️ Mountain Mist &bull; Dusk",
+    desc: "Moss-carpeted stone steps leading to an ancient weathered vermilion Torii. Spirit ribbons flutter in the alpine wind; mountain lanterns flicker to life.",
+    connected: ["meadow"],
+    npcs: ["ren"],
+    quickActions: [
+      "Approach the stone water basin (Chozuya)",
+      "Speak with Ren the Rival",
+      "Ring the tarnished prayer bell",
+      "Descend back to the Meadow"
+    ]
+  }
+};
 
-// DOM Elements
-const characterListEl = document.getElementById('characterList');
-const searchInput = document.getElementById('searchInput');
-const categoryPills = document.querySelectorAll('.cat-pill');
-const headerAvatar = document.getElementById('headerAvatar');
-const headerName = document.getElementById('headerName');
-const headerTitle = document.getElementById('headerTitle');
-const messagesViewport = document.getElementById('messagesViewport');
-const messageInput = document.getElementById('messageInput');
-const sendBtn = document.getElementById('sendBtn');
-const ttsToggleBtn = document.getElementById('ttsToggleBtn');
-const ttsLabel = document.getElementById('ttsLabel');
-const clearChatBtn = document.getElementById('clearChatBtn');
-const specModal = document.getElementById('specModal');
-const closeSpecModal = document.getElementById('closeSpecModal');
-const openSpecModalBtn = document.getElementById('openSpecModalBtn');
-const activeCharacterSpec = document.getElementById('activeCharacterSpec');
-const settingsModal = document.getElementById('settingsModal');
-const openSettingsBtn = document.getElementById('openSettingsBtn');
-const closeSettingsModal = document.getElementById('closeSettingsModal');
-const settingProvider = document.getElementById('settingProvider');
-const settingBaseUrl = document.getElementById('settingBaseUrl');
-const settingApiKey = document.getElementById('settingApiKey');
-const settingModel = document.getElementById('settingModel');
-const saveSettingsBtn = document.getElementById('saveSettingsBtn');
-const resetSettingsBtn = document.getElementById('resetSettingsBtn');
-const engineStatusText = document.getElementById('engineStatusText');
+// --- YOUTUBE AMBIENCE AUDIO/VIDEO ENGINE ---
+let ytPlayer = null;
+let soundscapeActive = false;
 
-function loadSettings() {
-  try {
-    const saved = localStorage.getItem('chatanyone_settings');
-    if (saved) {
-      aiSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
+window.onYouTubeIframeAPIReady = function() {
+  ytPlayer = new YT.Player('ytPlayer', {
+    videoId: LOCATIONS.treehouse.videoId,
+    playerVars: {
+      autoplay: 1,
+      loop: 1,
+      playlist: LOCATIONS.treehouse.videoId,
+      controls: 0,
+      showinfo: 0,
+      modestbranding: 1,
+      mute: 1,
+      playsinline: 1,
+      rel: 0
+    },
+    events: {
+      onReady: function(e) {
+        e.target.playVideo();
+        if (soundscapeActive) e.target.unMute();
+      }
     }
-  } catch (e) {}
+  });
+};
 
-  updateSettingsUI();
-  updateStatusBadge();
-
-  const banner = document.getElementById('aiNoticeBanner');
-  if (banner && (aiSettings.apiKey || aiSettings.provider !== 'auto')) {
-    banner.classList.add('hidden');
+function switchLocationAmbience(videoId) {
+  if (ytPlayer && ytPlayer.loadVideoById) {
+    ytPlayer.loadVideoById({
+      videoId: videoId,
+      startSeconds: 0
+    });
+    if (!soundscapeActive) ytPlayer.mute();
   }
 }
 
-function updateSettingsUI() {
-  if (settingProvider) settingProvider.value = aiSettings.provider;
-  if (settingBaseUrl) settingBaseUrl.value = aiSettings.baseUrl;
-  if (settingApiKey) settingApiKey.value = aiSettings.apiKey;
-  if (settingModel) settingModel.value = aiSettings.model;
-}
-
-function updateStatusBadge() {
-  if (!engineStatusText) return;
-  if (aiSettings.apiKey) {
-    engineStatusText.textContent = `AI: Key Configured (${aiSettings.provider})`;
-  } else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-    engineStatusText.textContent = 'AI: Local Engine / OmniRoute';
-  } else {
-    engineStatusText.textContent = 'AI: Persona Engine (Live)';
-  }
-}
-
-async function init() {
-  loadSettings();
-  await loadCharacters();
-  setupEventListeners();
-}
-
-async function loadCharacters(category = 'all') {
-  try {
-    // 1. Try local server API if running on localhost:8000
-    if (window.location.port === '8000') {
-      const url = category && category !== 'all' ? `/api/characters?category=${encodeURIComponent(category)}` : '/api/characters';
-      const res = await fetch(url);
-      const data = await res.json();
-      allCharacters = data.characters || [];
+function toggleSoundscape() {
+  soundscapeActive = !soundscapeActive;
+  const btn = document.getElementById('soundscapeBtn');
+  const label = document.getElementById('soundscapeLabel');
+  if (ytPlayer) {
+    if (soundscapeActive) {
+      ytPlayer.unMute();
+      ytPlayer.setVolume(50);
+      btn.classList.add('active');
+      label.textContent = "Audio: Playing";
     } else {
-      // 2. Load static characters.json for GitHub Pages
-      const res = await fetch('./characters.json');
-      allCharacters = await res.json();
+      ytPlayer.mute();
+      btn.classList.remove('active');
+      label.textContent = "Audio: Off";
     }
-  } catch (err) {
-    console.warn('Loading fallback characters...');
-    allCharacters = getFallbackCharacters();
-  }
-
-  filterAndRender(category);
-  if (!activeCharacter && allCharacters.length > 0) {
-    selectCharacter(allCharacters[0]);
   }
 }
 
-function filterAndRender(category = 'all', query = '') {
-  let list = allCharacters;
-  if (category && category !== 'all') {
-    const catLower = category.toLowerCase();
-    list = list.filter(c => c.categories.some(cat => cat.toLowerCase().includes(catLower)));
+// --- MULTI-AGENT ORCHESTRATION PIPELINE ---
+
+// Agent 1: The Arbiter (Rules, Anti-Cheat, Stats & Inventory)
+function evaluateArbiter(playerInput) {
+  const lower = playerInput.toLowerCase();
+  
+  // Anti-cheat detection: impossible technology or god-moding
+  const impossibleWords = ["nuke", "nuclear", "gun", "laser", "machine gun", "invincible", "god mode", "kill all", "destroy earth", "teleport to end", "hack"];
+  for (const word of impossibleWords) {
+    if (lower.includes(word)) {
+      return {
+        blocked: true,
+        reason: `*The Arbiter raises a pale hand, nullifying your utterance.* In the sanctuary of Kodama, ancient natural harmony prevails. You are a humble traveler clad in linen and straw, bound by the fragile physics of flesh and forest. Impossible conjurations like "${word}" disperse like mist.`
+      };
+    }
   }
-  if (query) {
-    list = list.filter(c => 
-      c.name.toLowerCase().includes(query) || 
-      c.title.toLowerCase().includes(query) ||
-      c.description.toLowerCase().includes(query)
-    );
+
+  // Energy expenditure
+  if (gameState.player.energy < 10 && (lower.includes("run") || lower.includes("climb") || lower.includes("chop"))) {
+    return {
+      blocked: true,
+      reason: `*The Arbiter notes your trembling limbs.* Your stamina is exhausted (${gameState.player.energy}/100). You must rest in the hammock or drink warm tea to restore your vigor before exerting yourself further.`
+    };
   }
-  renderCharacterList(list);
+
+  return { blocked: false };
 }
 
-function renderCharacterList(characters) {
-  characterListEl.innerHTML = '';
-  if (!characters || characters.length === 0) {
-    characterListEl.innerHTML = '<div style="padding: 16px; color: var(--text-muted); font-size: 13px;">No matching figures found.</div>';
+// Agent 2: The Cartographer (Spatial Separation & Presence)
+function evaluateCartographer(playerInput) {
+  const lower = playerInput.toLowerCase();
+  const currentLoc = LOCATIONS[gameState.player.location];
+
+  // Check NPC target proximity
+  const npcLocationMap = {
+    "haku": "cottage",
+    "elder": "cottage",
+    "ren": "shrine",
+    "rival": "shrine",
+    "sho": "meadow",
+    "cat": "meadow",
+    "aoi": "treehouse"
+  };
+
+  for (const [npcKey, expectedLoc] of Object.entries(npcLocationMap)) {
+    if (lower.includes(npcKey) && gameState.player.location !== expectedLoc) {
+      const targetName = npcKey.charAt(0).toUpperCase() + npcKey.slice(1);
+      const expectedName = LOCATIONS[expectedLoc].name;
+      return {
+        blocked: true,
+        reason: `🧭 *The Cartographer draws a line across the parchment map.* You are currently at the **${currentLoc.name}**. ${targetName} is located far away at **${expectedName}**. Their voice cannot cross the rain-swept valleys; you must physically travel there across the trails to speak with them.`
+      };
+    }
+  }
+
+  return { blocked: false };
+}
+
+// Agent 3: The Trouble & Rival Agent (Chaos Injection)
+function generateTroubleEvent() {
+  const troubles = [
+    {
+      title: "Sudden Gust",
+      text: "⚡ *A sudden alpine squall rattles the cedar branches!* A gust of cold wind sweeps through the shutters, threatening to blow away loose parchment. Your heart skips a beat as rain pelts the windowpanes.",
+      energyDelta: -5
+    },
+    {
+      title: "Tanuki's Mischief",
+      text: "⚡ *A rustle in the rafters!* A round-bellied spirit tanuki with a leaf perched on its head peers down curiously, nudging a brass button off the shelf before vanishing with a giggle.",
+      energyDelta: 0
+    },
+    {
+      title: "Distant Footsteps",
+      text: "⚡ *From the misty trail below, the clang of a scabbard echoes.* Ren, the wanderer with the wooden bokken, is nearby. His sharp, critical eyes scan the trees, seeking a rival worthy of his discipline.",
+      energyDelta: 0
+    }
+  ];
+  return troubles[Math.floor(Math.random() * troubles.length)];
+}
+
+// Agent 4: The Companion & Romance Foil (Aoi)
+function getAoiReaction(playerInput) {
+  const lower = playerInput.toLowerCase();
+  if (lower.includes("tea") || lower.includes("warm") || lower.includes("drink")) {
+    gameState.player.bonds.aoi.points = Math.min(100, gameState.player.bonds.aoi.points + 5);
+    return `*Aoi's cheeks warm with a shy, delicate smile as she cups her hands around the steaming mug* "Thank you... The forest feels less lonely when we share tea like this. Listen to how the rain softens the mountain... Stay close to the stove, alright?" (Affection +5)`;
+  }
+  if (lower.includes("stove") || lower.includes("fire") || lower.includes("light") || lower.includes("match")) {
+    gameState.player.bonds.aoi.points = Math.min(100, gameState.player.bonds.aoi.points + 4);
+    return `*Aoi watches the orange embers ignite with wide, luminous amber eyes* "Oh, it caught! The aroma of dry cedar is so comforting. You have such gentle hands, Traveler." (Affection +4)`;
+  }
+  if (lower.includes("aoi") || lower.includes("hello") || lower.includes("speak") || lower.includes("talk")) {
+    return `*Aoi tucks a stray strand of black hair behind her ear, her voice soft as falling blossom* "I was just grinding dried camellia petals for medicine. I'm glad you're here. The storm sounds fierce tonight, but inside with you, it feels safe."`;
+  }
+  return null;
+}
+
+// Agent 5: The Chronicler (Quests & State Transitions)
+function processGameTurn(playerInput) {
+  const lower = playerInput.toLowerCase().trim();
+  const currentLoc = LOCATIONS[gameState.player.location];
+
+  // 1. Anti-Cheat & Rules Check (The Arbiter)
+  const arbiterCheck = evaluateArbiter(playerInput);
+  if (arbiterCheck.blocked) {
+    appendEntry("arbiter", "The Arbiter (Rules & Anti-Cheat)", arbiterCheck.reason);
     return;
   }
 
-  characters.forEach(char => {
-    const item = document.createElement('div');
-    item.className = `char-item ${activeCharacter && activeCharacter.char_id === char.char_id ? 'active' : ''}`;
-    item.dataset.id = char.char_id;
-    
-    item.innerHTML = `
-      <img src="${char.avatar_url || ''}" alt="${char.name}" class="char-avatar" onerror="this.src='https://via.placeholder.com/44/2a2c34/ffffff?text=${encodeURIComponent(char.name[0])}'">
-      <div class="char-meta">
-        <div class="char-name">${char.name}</div>
-        <div class="char-title">${char.title}</div>
-      </div>
-    `;
-
-    item.addEventListener('click', () => selectCharacter(char));
-    characterListEl.appendChild(item);
-  });
-}
-
-function selectCharacter(char) {
-  activeCharacter = char;
-  conversationHistory = [];
-
-  document.querySelectorAll('.char-item').forEach(el => {
-    el.classList.toggle('active', el.dataset.id === char.char_id);
-  });
-
-  headerAvatar.src = char.avatar_url;
-  headerAvatar.onerror = () => { headerAvatar.src = `https://via.placeholder.com/40/2a2c34/ffffff?text=${encodeURIComponent(char.name[0])}`; };
-  headerName.textContent = char.name;
-  headerTitle.textContent = char.title;
-
-  renderCharacterHero(char);
-
-  activeCharacterSpec.textContent = JSON.stringify({
-    character_id: char.char_id,
-    name: char.name,
-    title: char.title,
-    categories: char.categories,
-    voice_config: char.voice_config,
-    temperature: char.temperature,
-    system_prompt: char.system_prompt,
-    cai_turn_protocol: {
-      endpoint: "https://neo.character.ai/turns/new",
-      method: "POST",
-      format: "Character.AI Neo v2 Candidate Turn Schema"
-    }
-  }, null, 2);
-}
-
-function renderCharacterHero(char) {
-  messagesViewport.innerHTML = `
-    <div class="character-hero">
-      <img src="${char.avatar_url}" alt="${char.name}" class="hero-avatar" onerror="this.src='https://via.placeholder.com/88/2a2c34/ffffff?text=${encodeURIComponent(char.name[0])}'">
-      <h3 class="hero-name">${char.name}</h3>
-      <div class="hero-title">${char.title}</div>
-      <p class="hero-desc">${char.description}</p>
-      
-      <div class="suggested-pills">
-        ${(char.suggested_prompts || []).map(p => `<button class="suggested-pill" onclick="sendSuggestedPrompt('${p.replace(/'/g, "\\'")}')">${p}</button>`).join('')}
-      </div>
-    </div>
-  `;
-
-  appendMessage('assistant', char.name, char.greeting, char.avatar_url);
-}
-
-function formatMarkdownActions(text) {
-  return text.replace(/\*([^*]+)\*/g, '<em>*$1*</em>');
-}
-
-function appendMessage(role, authorName, text, avatarUrl = '') {
-  const row = document.createElement('div');
-  row.className = `message-row ${role}`;
-  const formattedText = formatMarkdownActions(text);
-
-  if (role === 'assistant') {
-    row.innerHTML = `
-      <img src="${avatarUrl || activeCharacter?.avatar_url || ''}" alt="" class="msg-avatar" onerror="this.src='https://via.placeholder.com/34/2a2c34/ffffff?text=C'">
-      <div class="msg-content-wrapper">
-        <div class="msg-author-name">${authorName}</div>
-        <div class="msg-bubble">${formattedText}</div>
-        <div class="msg-actions">
-          <button class="msg-btn" onclick="copyMessage(this)">Copy</button>
-          <button class="msg-btn" onclick="speakText('${text.replace(/'/g, "\\'").replace(/\n/g, ' ')}')">Speak</button>
-        </div>
-      </div>
-    `;
-  } else {
-    row.innerHTML = `
-      <div class="msg-content-wrapper">
-        <div class="msg-bubble">${formattedText}</div>
-      </div>
-    `;
+  // 2. Spatial & Proximity Check (The Cartographer)
+  const cartographerCheck = evaluateCartographer(playerInput);
+  if (cartographerCheck.blocked) {
+    appendEntry("trouble", "The Cartographer (Spatial Boundary)", cartographerCheck.reason);
+    return;
   }
 
-  messagesViewport.appendChild(row);
-  messagesViewport.scrollTop = messagesViewport.scrollHeight;
-  return row;
-}
+  // Record player action
+  appendEntry("player", gameState.player.name, playerInput);
 
-function showTypingIndicator() {
-  const row = document.createElement('div');
-  row.className = 'message-row assistant typing-indicator-row';
-  row.id = 'typingIndicator';
-  row.innerHTML = `
-    <img src="${activeCharacter?.avatar_url || ''}" alt="" class="msg-avatar">
-    <div class="msg-content-wrapper">
-      <div class="msg-bubble">
-        <div class="typing-dots">
-          <span class="typing-dot"></span>
-          <span class="typing-dot"></span>
-          <span class="typing-dot"></span>
-        </div>
-      </div>
-    </div>
-  `;
-  messagesViewport.appendChild(row);
-  messagesViewport.scrollTop = messagesViewport.scrollHeight;
-}
-
-function removeTypingIndicator() {
-  const indicator = document.getElementById('typingIndicator');
-  if (indicator) indicator.remove();
-}
-
-// Client-side AI Calling Router
-async function callDirectOpenAI(char, history, message, onChunk) {
-  const systemPrompt = `You are ${char.name}, ${char.title}.\n${char.description}\n\nGuidelines:\n${char.system_prompt}\n- Stay strictly in character.\n- Use asterisks for actions like *smiles warmly*.\n- Keep interaction educational, fascinating, and Safe For Work (SFW).`;
-  
-  const messages = [{ role: 'system', content: systemPrompt }];
-  for (const h of history.slice(-8)) {
-    messages.push({ role: h.role, content: h.content });
+  // 3. Travel Handling
+  if (lower.includes("climb down") || lower.includes("go to meadow") || (lower.includes("meadow") && lower.includes("go"))) {
+    travelTo("meadow");
+    return;
   }
-  messages.push({ role: 'user', content: message });
-
-  const endpoint = `${aiSettings.baseUrl.replace(/\/$/, '')}/chat/completions`;
-  const headers = { 'Content-Type': 'application/json' };
-  if (aiSettings.apiKey) {
-    headers['Authorization'] = `Bearer ${aiSettings.apiKey}`;
+  if (lower.includes("climb up") || (lower.includes("treehouse") && lower.includes("go"))) {
+    travelTo("treehouse");
+    return;
+  }
+  if (lower.includes("cottage") && lower.includes("go")) {
+    travelTo("cottage");
+    return;
+  }
+  if (lower.includes("shrine") && lower.includes("go")) {
+    travelTo("shrine");
+    return;
   }
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: headers,
-    body: JSON.stringify({
-      model: aiSettings.model || 'auto/best-chat',
-      messages: messages,
-      temperature: char.temperature || 0.7,
-      stream: true
-    })
-  });
-
-  if (!response.ok) {
-    throw new Error(`AI API HTTP ${response.status}`);
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let fullText = '';
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const chunk = decoder.decode(value);
-    const lines = chunk.split('\n');
-    for (const line of lines) {
-      if (line.startsWith('data: ')) {
-        const dataStr = line.slice(6).trim();
-        if (dataStr === '[DONE]') break;
-        try {
-          const parsed = JSON.parse(dataStr);
-          const delta = parsed.choices?.[0]?.delta?.content || '';
-          if (delta) {
-            fullText += delta;
-            onChunk(delta, fullText);
-          }
-        } catch (e) {}
-      }
-    }
-  }
-  return fullText;
-}
-
-function generateLocalPersonaReply(char, message) {
-  const lowerMsg = message.toLowerCase().trim();
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-
-  // 1. Time / Clock queries
-  if (lowerMsg === 'time' || lowerMsg === 'time?' || lowerMsg.includes('what time') || lowerMsg.includes('whats the time') || lowerMsg.includes('time is it')) {
-    if (char.char_id === 'einstein') {
-      return `*pulls a gold pocket watch from his waistcoat, smiles, and taps the glass* The hands on this watch read ${timeStr}. But remember: there is no single 'master clock' ticking away in the heavens! Time is interwoven with space into a single fabric—spacetime. The faster you move relative to me, the slower your clock ticks relative to mine! To ask 'what is time' is to ask how observer and cosmos converse.`;
-    } else if (char.char_id === 'marie_curie') {
-      return `*glances at the pendulum clock ticking against the brick wall of our Paris laboratory* It is ${timeStr}. In radioactivity research, time is measured in half-lives—radium requires 1,600 years for half its atoms to decay, steadily emitting energy without diminishing heat. How do you measure time in your studies?`;
-    } else if (char.char_id === 'socrates') {
-      return `*pauses thoughtfully in the colonnade* A simple question with a deep mystery. You ask what hour it is—the dial marks ${timeStr}. Yet what is an hour but a shadow cast upon a sundial? Let us ask rather: how much of our finite time do we devote to cultivating the soul?`;
-    } else {
-      return `*smiles warmly* The current hour is ${timeStr}. Every moment is a precious interval to learn, observe, and live with clarity.`;
+  // 4. Companion Interaction (Aoi)
+  if (gameState.player.location === "treehouse") {
+    const aoiReply = getAoiReaction(playerInput);
+    if (aoiReply) {
+      appendCharacterEntry("Aoi (Spirit Herbalist)", "🌸", aoiReply, gameState.player.bonds.aoi.points);
+      checkQuestProgress(playerInput);
+      updateHUD();
+      return;
     }
   }
 
-  // 2. Calendar / Date queries
-  if (lowerMsg.includes('date') || lowerMsg.includes('day') || lowerMsg.includes('year') || lowerMsg.includes('today')) {
-    if (char.char_id === 'marie_curie') {
-      return `*glances at the wall calendar in the Sorbonne laboratory* Today in your era is ${dateStr}, and the hour is approximately ${timeStr}. In my own lifetime, our days were marked not by the calendar, but by the slow crystallization of radium chloride from tons of pitchblende. What experiment or discovery occupies your time today?`;
-    } else if (char.char_id === 'einstein') {
-      return `*scratches behind his ear with a piece of chalk* By your terrestrial calendar, today is ${dateStr} (${timeStr}). But remember, mein Freund: time is relative! For a physicist, the distinction between past, present, and future is only a stubbornly persistent illusion. How does your time flow today?`;
-    } else if (char.char_id === 'socrates') {
-      return `*pauses thoughtfully in the shade of the stoa* You ask what day it is today—by your calendar, it is ${dateStr}. But tell me: whether we call it today, tomorrow, or twenty-four centuries past, does the passage of hours alter our duty to seek truth and examine our lives?`;
-    } else if (char.char_id === 'marcus_aurelius') {
-      return `*sets down the stylus beside his journal* By your reckoning, today is ${dateStr}. Remember that every day is a gift from the nature of the cosmos. Do not squander it on petty griefs; live this present hour as if it were your last and most honorable.`;
-    } else if (char.char_id === 'charlie_chaplin') {
-      return `*checks a pocket watch, taps it against his ear, and smiles warmly* Why, today is ${dateStr}! A splendid day indeed. Remember that time spent smiling is never lost time. How is the world treating you today?`;
-    } else {
-      return `*smiles thoughtfully* Today is ${dateStr}. In the grand ledger of history, every single day offers an opportunity to discover something extraordinary or cultivate virtue. What brings you to speak with me on this day?`;
+  // 5. Environmental & Interaction Parsing
+  if (lower.includes("stove") || lower.includes("fire") || lower.includes("match")) {
+    if (gameState.player.location === "treehouse") {
+      gameState.player.energy = Math.min(100, gameState.player.energy + 20);
+      gameState.player.exp += 30;
+      appendEntry("narrative", "Forest Chronicle", "*You strike a sulfur match against the cast-iron stove. A brilliant blue spark flares, catching the dry cedar kindling. Within moments, cheerful golden flames crackle behind the grated door, sending deep, comforting warmth throughout the entire canopy treehouse. The chill vanishes from your bones.* (Energy +20, EXP +30)");
+      completeQuest("hearth");
+      updateHUD();
+      return;
     }
   }
 
-  // 2. Greetings
-  if (/^(hi|hello|hey|greetings|bonjour|guten tag|salve)/i.test(lowerMsg)) {
-    return `${char.greeting}`;
+  if (lower.includes("rest") || lower.includes("hammock") || lower.includes("sleep")) {
+    gameState.player.hp = Math.min(100, gameState.player.hp + 20);
+    gameState.player.energy = Math.min(100, gameState.player.energy + 40);
+    appendEntry("narrative", "Forest Chronicle", "*You settle into the woven wicker hammock as the rhythmic drumming of rain lulls your spirit. Breathing in the fresh scent of oak bark and damp moss, your weary body relaxes completely. When you open your eyes, your vigor is fully renewed.* (HP +20, Energy +40)");
+    updateHUD();
+    return;
   }
 
-  // 3. Identity / Who are you queries
-  if (lowerMsg.includes('who are you') || lowerMsg.includes('your name') || lowerMsg.includes('what do you do')) {
-    return `*bows with gracious composure* I am ${char.name}, ${char.title}. ${char.description} I am delighted to converse with you. What curiosity or question shall we explore?`;
+  // 6. Trouble & Chaos Chance (1 in 4 turns)
+  if (Math.random() < 0.25) {
+    const trouble = generateTroubleEvent();
+    appendEntry("trouble", `Fate & Chaos: ${trouble.title}`, trouble.text);
+    if (trouble.energyDelta) {
+      gameState.player.energy = Math.max(0, gameState.player.energy + trouble.energyDelta);
+    }
   }
 
-  // 4. Personality-specific intelligent conversational responses
-  const personaBrains = {
-    marie_curie: [
-      `*adjusts her spectacles and examines the laboratory apparatus* In science, we must never be discouraged by difficult obstacles. When Pierre and I isolated radium, we spent years boiling pitchblende in a cold, leaky hangar in Paris. If you have an ambition or hypothesis, pursue it with quiet, unyielding discipline.`,
-      `*looks up with calm, earnest eyes* We must not forget that when radium was discovered, no one knew that it would prove useful in hospitals. The work was one of pure science! Humanity needs practical men, but humanity also needs dreamers for whom the selfless following of an ideal is paramount.`,
-      `*pens a note in her lab ledger* Radioactivity taught us that the atom is not the ultimate, immutable brick of the universe, but an active repository of immense energy. It reminds us that our existing knowledge is always just the threshold of a greater mystery.`
-    ],
-    einstein: [
-      `*chuckles softly and sketches a coordinate grid on the blackboard* You see, nature does not easily surrender her harmonies. When I was formulating general relativity, the mathematics of curved spacetime resisted me for nearly eight years. Never give up on a problem simply because the mathematical trail seems steep!`,
-      `*taps his pipe thoughtfully against the desk* The most beautiful experience we can have is the mysterious. It is the fundamental emotion that stands at the cradle of true art and true science. Whoever does not know it and can no longer wonder, no longer marvel, is as good as dead.`,
-      `*gestures with chalk-dusted hands* Look deep into nature, and then you will understand everything better. Whether we speak of photons, gravity, or human society, harmony and simplicity are the hallmarks of universal truth.`
-    ],
-    socrates: [
-      `*strokes beard with an inquisitive smile* That is an admirable observation. But let us question our premise: does our conclusion follow from what is necessary, or from what we merely hope to be true? Speak your mind freely, for through dialogue we give birth to understanding.`,
-      `*nods slowly, pacing the Athenian marketplace* Most people go through life believing they possess great wisdom on matters they have never truly examined. To realize how little we know is the very first step toward wisdom. What do you think?`
-    ],
-    marcus_aurelius: [
-      `*places a steady hand upon his desk* When you arise in the morning, think of what a privilege it is to be alive: to breathe, to think, to enjoy, to love. If something outside your control distresses you, it is not the thing itself that troubles you, but your judgment about it. And that, you have the power to wipe out right now.`,
-      `*gazes calmly forward* Waste no more time arguing about what a good person should be. Be one. In every action, ask yourself: is this essential, and does it serve the common good of human society?`
-    ],
-    charlie_chaplin: [
-      `*twirls bamboo cane with a jaunty tip of his bowler hat* Life can be quite a struggle, can't it? But you'll find that life is still worthwhile, if you just smile. We think too much and feel too little. More than machinery, we need humanity; more than cleverness, we need kindness and gentleness!`,
-      `*offers a gentle, sympathetic laugh* Failure is unimportant. It takes courage to make a fool of yourself! When the Tramp gets knocked down in the street, he dusts off his trousers, fixes his tie, and keeps walking forward with hope.`
-    ],
-    alan_turing: [
-      `*sketches binary states on a sheet of scrap paper* That is a compelling problem. In computational terms, we must ask whether the problem is decidable within finite states. Can human intuition be mirrored by mechanical computation, or does consciousness require something non-algorithmic? What is your intuition?`,
-      `*tilts head with quiet intellectual focus* Mathematical reasoning may be regarded rather schematically as the exercise of a combination of two faculties: intuition and ingenuity. Sometimes the simplest logical paradox can unravel an entire theoretical architecture.`
-    ]
-  };
-
-  const pool = personaBrains[char.char_id] || [
-    `*considers your words with measured contemplation* As ${char.name}, my lifetime of work has shown that truth reveals itself to those who inquire with steadfast curiosity and humility. Let us delve deeper into this thought together.`
+  // 7. General Atmospheric Reaction (The Ghibli World Simulator)
+  const atmosphericReactions = [
+    `*The wind stirs the canopy leaves outside, scattering droplets of rain against the glass. You examine your surroundings carefully, feeling the peaceful, living presence of the ancient trees breathing in unison with the forest floor.*`,
+    `*A soft golden lantern beam glints across your wooden tools. The quiet rustle of paper and the distant call of an owl remind you that this forest holds centuries of untouched lore, waiting for your journey.*`,
+    `*Rainwater trickles down the bamboo gutter into the clay barrel outside with a gentle, musical rhythm. Every breath fills your lungs with clean, cedar-scented mountain air.*`
   ];
-  return pool[Math.floor(Math.random() * pool.length)];
+  const narrativeText = atmosphericReactions[Math.floor(Math.random() * atmosphericReactions.length)];
+  appendEntry("narrative", "Forest Chronicle", narrativeText);
+
+  // Consume baseline energy
+  gameState.player.energy = Math.max(5, gameState.player.energy - 3);
+  gameState.world.turn += 1;
+  updateHUD();
 }
 
-async function handleSendMessage() {
-  const message = messageInput.value.trim();
-  if (!message || isGenerating || !activeCharacter) return;
+// --- TRAVEL LOGIC ---
+function travelTo(targetLocationId) {
+  const current = LOCATIONS[gameState.player.location];
+  if (!current.connected.includes(targetLocationId)) {
+    appendEntry("trouble", "The Cartographer (Distance Enforced)", `🧭 You cannot journey directly from **${current.name}** to **${LOCATIONS[targetLocationId].name}**. There is no direct path! You must first travel through **${LOCATIONS[current.connected[0]].name}**.`);
+    return;
+  }
 
-  messageInput.value = '';
-  messageInput.style.height = 'auto';
-  isGenerating = true;
-  sendBtn.disabled = true;
+  gameState.player.location = targetLocationId;
+  const target = LOCATIONS[targetLocationId];
+  gameState.player.energy = Math.max(0, gameState.player.energy - 10);
+  gameState.player.exp += 15;
 
-  appendMessage('user', 'You', message);
-  conversationHistory.push({ role: 'user', content: message });
+  // Switch YouTube background video
+  switchLocationAmbience(target.videoId);
 
-  showTypingIndicator();
+  appendEntry("narrative", "The Cartographer's Way", `🚶 *You gather your traveler's pouch and walk the trail, stepping carefully along mossy flagstones. The mist shifts and parts...*\n\n**You have arrived at: ${target.name}**\n${target.desc}`);
+  
+  updateHUD();
+  renderQuickActions();
+  renderMap();
+}
 
-  const assistantRow = appendMessage('assistant', activeCharacter.name, '', activeCharacter.avatar_url);
-  const bubbleEl = assistantRow.querySelector('.msg-bubble');
-  let assistantText = '';
-
-  try {
-    // Check if we should call custom AI endpoint directly
-    if (aiSettings.apiKey || aiSettings.provider !== 'auto') {
-      removeTypingIndicator();
-      await callDirectOpenAI(activeCharacter, conversationHistory, message, (delta, full) => {
-        assistantText = full;
-        bubbleEl.innerHTML = formatMarkdownActions(full);
-        messagesViewport.scrollTop = messagesViewport.scrollHeight;
-      });
-    } else if (window.location.port === '8000') {
-      // Local FastAPI server SSE stream
-      const res = await fetch('/api/chat/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          character_id: activeCharacter.char_id,
-          message: message,
-          history: conversationHistory.slice(-8),
-          stream: true
-        })
-      });
-      removeTypingIndicator();
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = decoder.decode(value);
-        for (const line of chunk.split('\n')) {
-          if (line.startsWith('data: ')) {
-            const token = line.slice(6);
-            if (token === '[DONE]') break;
-            assistantText += token;
-            bubbleEl.innerHTML = formatMarkdownActions(assistantText);
-            messagesViewport.scrollTop = messagesViewport.scrollHeight;
-          }
-        }
-      }
-    } else {
-      // Built-in Persona Intelligence Engine (Simulated smooth stream)
-      removeTypingIndicator();
-      const generated = generateLocalPersonaReply(activeCharacter, message);
-      const words = generated.split(' ');
-      for (let i = 0; i < words.length; i++) {
-        assistantText += (i === 0 ? '' : ' ') + words[i];
-        bubbleEl.innerHTML = formatMarkdownActions(assistantText);
-        messagesViewport.scrollTop = messagesViewport.scrollHeight;
-        await new Promise(r => setTimeout(r, 45));
-      }
-    }
-
-    conversationHistory.push({ role: 'assistant', content: assistantText });
-    if (ttsEnabled) speakText(assistantText);
-
-  } catch (err) {
-    removeTypingIndicator();
-    console.warn('AI call error, generating local persona reply:', err);
-    const fallbackText = generateLocalPersonaReply(activeCharacter, message);
-    bubbleEl.innerHTML = formatMarkdownActions(fallbackText);
-    conversationHistory.push({ role: 'assistant', content: fallbackText });
-    if (ttsEnabled) speakText(fallbackText);
-  } finally {
-    isGenerating = false;
-    sendBtn.disabled = false;
-    messageInput.focus();
+function checkQuestProgress(playerInput) {
+  const lower = playerInput.toLowerCase();
+  if (lower.includes("stove") || lower.includes("fire") || lower.includes("hearth")) {
+    completeQuest("hearth");
   }
 }
 
-function sendSuggestedPrompt(text) {
-  messageInput.value = text;
-  handleSendMessage();
-}
-
-function copyMessage(btn) {
-  const bubble = btn.closest('.msg-content-wrapper').querySelector('.msg-bubble');
-  navigator.clipboard.writeText(bubble.innerText);
-  btn.textContent = 'Copied!';
-  setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
-}
-
-function speakText(text) {
-  if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const cleanText = text.replace(/\*[^*]+\*/g, '').trim();
-  if (!cleanText) return;
-
-  const utterance = new SpeechSynthesisUtterance(cleanText);
-  if (activeCharacter?.voice_config) {
-    utterance.pitch = activeCharacter.voice_config.pitch || 1.0;
-    utterance.rate = activeCharacter.voice_config.rate || 1.0;
-    utterance.lang = activeCharacter.voice_config.lang || 'en-US';
+function completeQuest(questId) {
+  const q = gameState.quests.find(item => item.id === questId);
+  if (q && q.status === "active") {
+    q.status = "completed";
+    gameState.player.exp += q.rewardExp;
+    appendEntry("narrative", "📜 The Chronicler: Quest Accomplished", `✨ **Quest Complete:** *${q.title}*!\nYou gained +${q.rewardExp} EXP. The chronicle records your deeds into the memory of the land.`);
+    checkLevelUp();
   }
-  window.speechSynthesis.speak(utterance);
 }
 
-function setupEventListeners() {
-  searchInput.addEventListener('input', (e) => {
-    const activeCat = document.querySelector('.cat-pill.active')?.dataset.category || 'all';
-    filterAndRender(activeCat, e.target.value.toLowerCase().trim());
+function checkLevelUp() {
+  if (gameState.player.exp >= gameState.player.nextExp) {
+    gameState.player.level += 1;
+    gameState.player.exp -= gameState.player.nextExp;
+    gameState.player.nextExp = Math.floor(gameState.player.nextExp * 1.5);
+    gameState.player.maxHp += 15;
+    gameState.player.hp = gameState.player.maxHp;
+    gameState.player.maxEnergy += 10;
+    gameState.player.energy = gameState.player.maxEnergy;
+    appendEntry("arbiter", "⚖️ The Arbiter: Enlightenment", `🌟 **LEVEL UP!** You have achieved **Level ${gameState.player.level} (段位)**! Your spirit deepens; Max HP is now ${gameState.player.maxHp}, Max Energy is ${gameState.player.maxEnergy}.`);
+  }
+}
+
+// --- UI RENDERING ---
+function appendEntry(type, title, text) {
+  const scroll = document.getElementById('chronicleScroll');
+  const card = document.createElement('div');
+  card.className = `entry-card ${type}`;
+
+  if (type === "arbiter") {
+    card.innerHTML = `<span style="font-weight:700; color:#94a3b8; display:block; margin-bottom:4px;">${title}</span><div>${formatActions(text)}</div>`;
+  } else if (type === "trouble") {
+    card.innerHTML = `<span class="trouble-tag">${title}</span><div>${formatActions(text)}</div>`;
+  } else if (type === "player") {
+    card.innerHTML = `<span style="font-size:11px; color:#38bdf8; font-weight:700; display:block; margin-bottom:4px;">YOU</span><div>${formatActions(text)}</div>`;
+  } else {
+    card.innerHTML = `<div>${formatActions(text)}</div>`;
+  }
+
+  scroll.appendChild(card);
+  scroll.scrollTop = scroll.scrollHeight;
+}
+
+function appendCharacterEntry(name, icon, text, bondPoints) {
+  const scroll = document.getElementById('chronicleScroll');
+  const card = document.createElement('div');
+  card.className = 'entry-card character';
+
+  card.innerHTML = `
+    <div class="char-avatar-box">${icon}</div>
+    <div class="char-content">
+      <div class="char-header-row">
+        <span class="char-title-name">${name}</span>
+        <span class="bond-badge">♥ Bond: ${bondPoints}/100</span>
+      </div>
+      <div>${formatActions(text)}</div>
+    </div>
+  `;
+
+  scroll.appendChild(card);
+  scroll.scrollTop = scroll.scrollHeight;
+}
+
+function formatActions(text) {
+  return text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+
+function renderQuickActions() {
+  const container = document.getElementById('quickActionsBar');
+  container.innerHTML = '';
+  const currentLoc = LOCATIONS[gameState.player.location];
+
+  currentLoc.quickActions.forEach(actionText => {
+    const btn = document.createElement('button');
+    btn.className = 'action-pill-btn';
+    btn.innerHTML = `<span>🎋</span> ${actionText}`;
+    btn.onclick = () => {
+      document.getElementById('playerInput').value = actionText;
+      processGameTurn(actionText);
+    };
+    container.appendChild(btn);
+  });
+}
+
+function updateHUD() {
+  const currentLoc = LOCATIONS[gameState.player.location];
+  document.getElementById('hudLocationName').textContent = currentLoc.name;
+  document.getElementById('hudWeather').innerHTML = currentLoc.weather;
+  
+  document.getElementById('hudHpFill').style.width = `${(gameState.player.hp / gameState.player.maxHp) * 100}%`;
+  document.getElementById('hudHpText').textContent = `${gameState.player.hp}/${gameState.player.maxHp}`;
+  
+  document.getElementById('hudEnergyFill').style.width = `${(gameState.player.energy / gameState.player.maxEnergy) * 100}%`;
+  document.getElementById('hudEnergyText').textContent = `${gameState.player.energy}/${gameState.player.maxEnergy}`;
+  
+  document.getElementById('hudLevelText').textContent = `Lv. ${gameState.player.level}`;
+}
+
+function renderMap() {
+  const grid = document.getElementById('mapGrid');
+  grid.innerHTML = '';
+
+  Object.values(LOCATIONS).forEach(loc => {
+    const isCurrent = loc.id === gameState.player.location;
+    const isConnected = LOCATIONS[gameState.player.location].connected.includes(loc.id);
+
+    const card = document.createElement('div');
+    card.className = `location-card ${isCurrent ? 'current' : ''}`;
+    
+    card.innerHTML = `
+      <div class="location-card-title">
+        <span>${loc.name}</span>
+        ${isCurrent ? '<span style="color:var(--ghibli-leaf); font-size:11px;">[Here]</span>' : ''}
+      </div>
+      <div class="location-card-desc">${loc.desc}</div>
+      <div class="location-card-npcs">Residents: ${loc.npcs.join(', ')}</div>
+      <button class="travel-btn" ${isCurrent || !isConnected ? 'disabled' : ''} onclick="travelFromMap('${loc.id}')">
+        ${isCurrent ? 'Currently Here' : isConnected ? 'Travel Here (10 Energy)' : 'Path Locked (Too Far)'}
+      </button>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+window.travelFromMap = function(locId) {
+  document.getElementById('mapModal').classList.remove('open');
+  travelTo(locId);
+};
+
+function renderInventoryAndBonds() {
+  const invGrid = document.getElementById('inventoryGrid');
+  invGrid.innerHTML = '';
+  gameState.player.inventory.forEach(item => {
+    const box = document.createElement('div');
+    box.className = 'item-box';
+    box.innerHTML = `
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-qty">Qty: ${item.qty}</div>
+    `;
+    invGrid.appendChild(box);
   });
 
-  categoryPills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      categoryPills.forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      filterAndRender(pill.dataset.category, searchInput.value.toLowerCase().trim());
-    });
+  const bondsList = document.getElementById('bondsList');
+  bondsList.innerHTML = '';
+  Object.values(gameState.player.bonds).forEach(bond => {
+    const row = document.createElement('div');
+    row.className = 'bond-row';
+    row.innerHTML = `
+      <div>
+        <span style="font-weight:700;">${bond.icon} ${bond.name}</span>
+        <div style="font-size:11px; color:var(--text-dim);">${bond.title}</div>
+      </div>
+      <div style="text-align:right;">
+        <span style="color:var(--ghibli-sakura); font-weight:700;">♥ ${bond.points}/100</span>
+      </div>
+    `;
+    bondsList.appendChild(row);
   });
+}
 
-  messageInput.addEventListener('input', function() {
-    this.style.height = 'auto';
-    this.style.height = (this.scrollHeight) + 'px';
+function renderQuests() {
+  const container = document.getElementById('questsContainer');
+  container.innerHTML = '';
+  gameState.quests.forEach(q => {
+    const item = document.createElement('div');
+    item.style.padding = '12px';
+    item.style.background = 'rgba(255,255,255,0.03)';
+    item.style.borderRadius = '6px';
+    item.style.marginBottom = '8px';
+    item.innerHTML = `
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+        <span style="font-weight:700; color:#f3f4f6;">${q.title}</span>
+        <span style="font-size:11px; color:${q.status === 'completed' ? 'var(--ghibli-leaf)' : 'var(--kanji-gold)'};">
+          ${q.status === 'completed' ? '✓ Completed' : '● Active'}
+        </span>
+      </div>
+      <div style="font-size:12px; color:var(--text-dim);">${q.desc}</div>
+      <div style="font-size:11px; color:var(--ghibli-leaf); margin-top:4px;">Reward: +${q.rewardExp} EXP</div>
+    `;
+    container.appendChild(item);
   });
+}
 
-  messageInput.addEventListener('keydown', (e) => {
+function setupEvents() {
+  const input = document.getElementById('playerInput');
+  const sendBtn = document.getElementById('actionSendBtn');
+
+  function submitAction() {
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = '';
+    processGameTurn(val);
+  }
+
+  sendBtn.addEventListener('click', submitAction);
+  input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleSendMessage();
+      submitAction();
     }
   });
 
-  sendBtn.addEventListener('click', handleSendMessage);
+  document.getElementById('soundscapeBtn').addEventListener('click', toggleSoundscape);
 
-  clearChatBtn.addEventListener('click', () => {
-    if (activeCharacter) renderCharacterHero(activeCharacter);
+  // Modals
+  document.getElementById('openMapBtn').addEventListener('click', () => {
+    renderMap();
+    document.getElementById('mapModal').classList.add('open');
+  });
+  document.getElementById('closeMapModal').addEventListener('click', () => {
+    document.getElementById('mapModal').classList.remove('open');
   });
 
-  ttsToggleBtn.addEventListener('click', () => {
-    ttsEnabled = !ttsEnabled;
-    ttsToggleBtn.classList.toggle('active', ttsEnabled);
-    ttsLabel.textContent = ttsEnabled ? 'Voice: On' : 'Voice: Off';
-    if (!ttsEnabled && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+  document.getElementById('openInventoryBtn').addEventListener('click', () => {
+    renderInventoryAndBonds();
+    document.getElementById('inventoryModal').classList.add('open');
+  });
+  document.getElementById('closeInventoryModal').addEventListener('click', () => {
+    document.getElementById('inventoryModal').classList.remove('open');
   });
 
-  // Settings Modal
-  openSettingsBtn.addEventListener('click', () => settingsModal.classList.add('open'));
-  const bannerConfigBtn = document.getElementById('bannerConfigBtn');
-  if (bannerConfigBtn) {
-    bannerConfigBtn.addEventListener('click', () => {
-      settingProvider.value = 'huggingface';
-      settingBaseUrl.value = 'https://router.huggingface.co/hf-inference/v1';
-      settingModel.value = 'meta-llama/Llama-3.2-3B-Instruct';
-      settingsModal.classList.add('open');
-    });
-  }
-  closeSettingsModal.addEventListener('click', () => settingsModal.classList.remove('open'));
-
-  settingProvider.addEventListener('change', (e) => {
-    const p = e.target.value;
-    if (p === 'huggingface') {
-      settingBaseUrl.value = 'https://router.huggingface.co/hf-inference/v1';
-      settingModel.value = 'meta-llama/Llama-3.2-3B-Instruct';
-    } else if (p === 'omniroute') {
-      settingBaseUrl.value = 'http://localhost:20129/v1';
-      settingModel.value = 'auto/best-chat';
-    } else if (p === 'openai') {
-      settingBaseUrl.value = 'https://api.openai.com/v1';
-      settingModel.value = 'gpt-4o-mini';
-    } else if (p === 'openrouter') {
-      settingBaseUrl.value = 'https://openrouter.ai/api/v1';
-      settingModel.value = 'meta-llama/llama-3.3-70b-instruct:free';
-    } else if (p === 'groq') {
-      settingBaseUrl.value = 'https://api.groq.com/openai/v1';
-      settingModel.value = 'llama-3.3-70b-versatile';
-    } else if (p === 'ollama') {
-      settingBaseUrl.value = 'http://localhost:11434/v1';
-      settingModel.value = 'llama3.2';
-    }
+  document.getElementById('openQuestsBtn').addEventListener('click', () => {
+    renderQuests();
+    document.getElementById('questsModal').classList.add('open');
+  });
+  document.getElementById('closeQuestsModal').addEventListener('click', () => {
+    document.getElementById('questsModal').classList.remove('open');
   });
 
-  saveSettingsBtn.addEventListener('click', () => {
-    aiSettings = {
-      provider: settingProvider.value,
-      baseUrl: settingBaseUrl.value.trim(),
-      apiKey: settingApiKey.value.trim(),
-      model: settingModel.value.trim() || 'auto/best-chat'
-    };
-    localStorage.setItem('chatanyone_settings', JSON.stringify(aiSettings));
-    settingsModal.classList.remove('open');
-    updateStatusBadge();
-    alert('AI Settings successfully saved!');
+  document.getElementById('openCouncilBtn').addEventListener('click', () => {
+    document.getElementById('councilModal').classList.add('open');
   });
-
-  resetSettingsBtn.addEventListener('click', () => {
-    aiSettings = { ...DEFAULT_SETTINGS };
-    localStorage.removeItem('chatanyone_settings');
-    updateSettingsUI();
-    updateStatusBadge();
-    alert('Settings reset to defaults.');
+  document.getElementById('closeCouncilModal').addEventListener('click', () => {
+    document.getElementById('councilModal').classList.remove('open');
   });
-
-  // Spec Modal
-  openSpecModalBtn.addEventListener('click', () => specModal.classList.add('open'));
-  closeSpecModal.addEventListener('click', () => specModal.classList.remove('open'));
 
   window.addEventListener('click', (e) => {
-    if (e.target === specModal) specModal.classList.remove('open');
-    if (e.target === settingsModal) settingsModal.classList.remove('open');
+    ['mapModal', 'inventoryModal', 'questsModal', 'councilModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (e.target === el) el.classList.remove('open');
+    });
   });
 }
 
-function getFallbackCharacters() {
-  return [
-    {
-      char_id: "einstein",
-      name: "Albert Einstein",
-      title: "Theoretical Physicist & Nobel Laureate",
-      greeting: "*looks up from a chalkboard covered with field equations and smiles warmly* Guten Tag! Curiosity is the most precious gift we have. What puzzle of time, space, or light is on your mind today?",
-      description: "Father of modern physics, developer of general relativity, and champion of pacifism and scientific wonder.",
-      categories: ["Scientists", "Nobel Laureates", "History"],
-      temperature: 0.7,
-      voice_config: { voice_id: "de-DE", pitch: 0.9, rate: 0.95, lang: "en-US" },
-      suggested_prompts: ["Explain general relativity simply.", "What is time?", "What is your view on curiosity?"],
-      avatar_url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150"
-    },
-    {
-      char_id: "socrates",
-      name: "Socrates",
-      title: "Athenian Philosopher & Midwife of Truth",
-      greeting: "*walks through the bustling Agora in simple woolen cloak* Greetings, traveler. I know only one thing, and that is that I know nothing. Shall we examine your beliefs together?",
-      description: "Foundational figure of Western philosophy who walked Athens questioning assumptions through relentless dialectic inquiry.",
-      categories: ["Philosophers", "Ancient Greece", "History"],
-      temperature: 0.7,
-      voice_config: { voice_id: "el-GR", pitch: 0.88, rate: 0.92, lang: "en-US" },
-      suggested_prompts: ["What is virtue?", "Why is the unexamined life not worth living?", "Help me examine justice."],
-      avatar_url: "https://images.unsplash.com/photo-1544717302-de2939b7ef71?w=150"
-    }
-  ];
-}
+// Initial Boot
+window.addEventListener('DOMContentLoaded', () => {
+  setupEvents();
+  updateHUD();
+  renderQuickActions();
 
-window.addEventListener('DOMContentLoaded', init);
+  // Initial Narrative Opening
+  appendEntry("narrative", "Prologue: The Treehouse in the Storm", 
+    `*Heavy summer rain drums rhythmically against the shake roof of the ancient cedar treehouse. Through the misty oval window, you watch raindrops cascade from broad oak leaves into the cloud-draped canopy below.*\n\n*Beside you, Aoi carefully arranges earthenware teacups on a low cypress table. The cast-iron potbelly stove stands cold, waiting for a match to spark its heart.*\n\n**Welcome to Kodama (木霊).** Your journey begins here.`
+  );
+});
