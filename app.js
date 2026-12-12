@@ -1,4 +1,4 @@
-// 対馬 「TSUSHIMA」 — 100% Direct AI Powered Samurai Game
+// 影切 「KAGEKIRI」 — 100% Direct AI Powered Samurai Game
 
 let conversationHistory = [];
 let soundOn = false;
@@ -7,9 +7,9 @@ let isCallingAI = false;
 
 // Default API settings (stored in localStorage)
 const API_CONFIG = {
-  baseUrl: localStorage.getItem('tsushima_api_url') || '',
-  apiKey: localStorage.getItem('tsushima_api_key') || '',
-  model: localStorage.getItem('tsushima_model') || 'meta-llama/Llama-3.2-3B-Instruct'
+  baseUrl: localStorage.getItem('kagekiri_api_url') || '',
+  apiKey: localStorage.getItem('kagekiri_api_key') || '',
+  model: localStorage.getItem('kagekiri_model') || 'meta-llama/Llama-3.2-3B-Instruct'
 };
 
 // --- GENTLE LEAF PARTICLES ---
@@ -68,10 +68,12 @@ for (let i = 0; i < 30; i++) {
 }
 
 function animate() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  for (let l of leaves) {
-    l.update();
-    l.draw();
+  if (!document.hidden) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let l of leaves) {
+      l.update();
+      l.draw();
+    }
   }
   requestAnimationFrame(animate);
 }
@@ -153,7 +155,7 @@ async function sendActionToAI(playerInput) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          character_id: 'tsushima',
+          character_id: 'kagekiri',
           message: input,
           history: conversationHistory.slice(-8)
         })
@@ -166,7 +168,7 @@ async function sendActionToAI(playerInput) {
     // 2. If running on GitHub Pages and user configured an AI key
     else if (API_CONFIG.apiKey) {
       const endpoint = `${(API_CONFIG.baseUrl || 'https://router.huggingface.co/hf-inference/v1').replace(/\/$/, '')}/chat/completions`;
-      const systemPrompt = "You are the Guiding Wind (導く風) and the Multi-Agent Council of Tsushima. You narrate the interactive journey of Jin Sakai, the Ghost of Tsushima. Acknowledge and physically describe Jin Sakai performing the exact deed. Enforce spatial distance, samurai physics, and companion reactions (Yuna). Write in poetic, cinematic Ghost of Tsushima prose. End every turn with: [結末 OUTCOME]: <consequence>";
+      const systemPrompt = "You are the Guiding Wind (導く風) and the Multi-Agent Council of Kagekiri (影切). You narrate the interactive journey of the masterless shadow-wanderer. Acknowledge and physically describe the player performing the exact deed. Enforce spatial distance, samurai physics, and companion reactions (Yuna). Write in poetic, cinematic Japanese samurai prose. End every turn with: [結末 OUTCOME]: <consequence>";
 
       const messages = [{ role: 'system', content: systemPrompt }];
       for (const h of conversationHistory.slice(-8)) {
@@ -254,9 +256,9 @@ function promptApiKeySetup(lastInput) {
       API_CONFIG.apiKey = val;
       API_CONFIG.baseUrl = val.startsWith('hf_') ? 'https://router.huggingface.co/hf-inference/v1' : 'https://api.openai.com/v1';
       API_CONFIG.model = val.startsWith('hf_') ? 'meta-llama/Llama-3.2-3B-Instruct' : 'gpt-4o-mini';
-      localStorage.setItem('tsushima_api_key', API_CONFIG.apiKey);
-      localStorage.setItem('tsushima_api_url', API_CONFIG.baseUrl);
-      localStorage.setItem('tsushima_model', API_CONFIG.model);
+      localStorage.setItem('kagekiri_api_key', API_CONFIG.apiKey);
+      localStorage.setItem('kagekiri_api_url', API_CONFIG.baseUrl);
+      localStorage.setItem('kagekiri_model', API_CONFIG.model);
       div.remove();
       sendActionToAI(lastInput);
     }
@@ -308,8 +310,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Opening Prologue
   appendEntry('narrative', 
-    `*Autumn dusk deepens over the island of Tsushima. A cold mountain wind descends from Mount Jogaku, scattering scarlet Japanese maple leaves across the stone lantern path.*\n\n` +
-    `*You are Jin Sakai. Behind you, the Golden Forest shimmers in dying amber light. Yuna rests near the pool, testing the edge of her dagger with quiet, watchful eyes.*\n\n` +
-    `**Declare your intent. Every word is judged live by the AI spirits of Tsushima.**`
+    `*Autumn dusk deepens over the ancient realm of Kagekiri. A cold mountain wind descends from the sacred peaks, scattering scarlet Japanese maple leaves across the stone lantern path.*\n\n` +
+    `*You are the masterless shadow-wanderer. Behind you, the Golden Forest shimmers in dying amber light. Yuna rests near the pool, testing the edge of her dagger with quiet, watchful eyes.*\n\n` +
+    `**Declare your intent. Every word is judged live by the AI spirits of Kagekiri.**`
   );
 });
