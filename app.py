@@ -13,7 +13,7 @@ import uuid
 from typing import Optional, List
 from fastapi import FastAPI, HTTPException, Query, UploadFile, File
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 import json
 
@@ -148,19 +148,28 @@ async def analyze_har_file(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to analyze HAR file: {str(e)}")
 
-# Mount static web directory
-static_dir = os.path.join(os.path.dirname(__file__), "static")
-if os.path.exists(static_dir):
-    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+ROOT_DIR = os.path.dirname(__file__)
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_index():
-    index_file = os.path.join(static_dir, "index.html")
+    index_file = os.path.join(ROOT_DIR, "index.html")
     if os.path.exists(index_file):
         with open(index_file, "r", encoding="utf-8") as f:
             return f.read()
-    return "<h1>Character.AI Replica API is running. Visit /docs for OpenAPI specs.</h1>"
+    return "<h1>ChatAnyone API is running. Visit /docs for OpenAPI specs.</h1>"
+
+@app.get("/style.css")
+async def serve_css():
+    return FileResponse(os.path.join(ROOT_DIR, "style.css"), media_type="text/css")
+
+@app.get("/app.js")
+async def serve_js():
+    return FileResponse(os.path.join(ROOT_DIR, "app.js"), media_type="application/javascript")
+
+@app.get("/characters.json")
+async def serve_characters_json():
+    return FileResponse(os.path.join(ROOT_DIR, "characters.json"), media_type="application/json")
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=False)
